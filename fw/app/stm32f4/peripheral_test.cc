@@ -6,6 +6,7 @@
 #include "fw/os/time.h"
 #include "fw/platform/stm32f4/common/gpio_input.h"
 #include "fw/platform/stm32f4/common/gpio_output.h"
+#include "fw/platform/stm32f4/common/i2c_master.h"
 #include "fw/platform/stm32f4/common/interrupts.h"
 #include "fw/platform/stm32f4/common/pin_map.h"
 #include "fw/testing/test.h"
@@ -232,6 +233,16 @@ TEST(FreeRTOSInterrupt) {
   output.Toggle();
   t.Join();
   EXPECT_EQ(calls, 1);
+}
+
+TEST(I2cInitializes) {
+  fw::platform::I2cMaster i2c(fw::platform::I2cMaster::Config{
+      .i2c = fw::platform::pins::I2c::kI2C1,
+      .sda = Pin::kPB7,
+      .scl = Pin::kPB6,
+  });
+
+  EXPECT_EQ(i2c.Write(0x3, {}), fw::platform::I2cMaster::Error::kNack);
 }
 
 }  // namespace

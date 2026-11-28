@@ -14,6 +14,11 @@ cc_library(
 )
 
 cc_library(
+    name = "i2c_master_interface",
+    hdrs = ["i2c_master_interface.h"],
+)
+
+cc_library(
     name = "pin_lock",
     hdrs = ["pin_lock.h"],
     deps = [
