@@ -16,6 +16,7 @@ cc_library(
 cc_library(
     name = "i2c_master_interface",
     hdrs = ["i2c_master_interface.h"],
+    deps = ["//lib:status"],
 )
 
 cc_library(

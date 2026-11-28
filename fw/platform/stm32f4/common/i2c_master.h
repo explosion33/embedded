@@ -23,31 +23,29 @@ class I2cMaster : public I2cMasterInterface {
   I2cMaster(const Config& config);
   ~I2cMaster();
 
-  std::optional<Error> Write(uint8_t address,
-                             std::span<const uint8_t> data) override;
-  std::optional<Error> Read(uint8_t address, std::span<uint8_t> data) override;
-  std::optional<Error> WriteRead(uint8_t address,
-                                 std::span<const uint8_t> write_data,
-                                 std::span<uint8_t> read_data) override;
+  lib::Status Write(uint8_t address, std::span<const uint8_t> data) override;
+  lib::Status Read(uint8_t address, std::span<uint8_t> data) override;
+  lib::Status WriteRead(uint8_t address, std::span<const uint8_t> write_data,
+                        std::span<uint8_t> read_data) override;
 
  private:
   // Waits for the I2C peripheral to become Idle.
-  std::optional<Error> WaitForIdle();
+  lib::Status WaitForIdle();
 
   // Issues a START condition on the I2C bus.
-  std::optional<Error> Start();
+  lib::Status Start();
 
   // Transmits the address with the provided operation flag onto the bus.
-  std::optional<Error> SetAddress(uint8_t address, bool write);
+  lib::Status SetAddress(uint8_t address, bool write);
 
   // Performs a write operation with no start / stop.
-  std::optional<Error> WriteData(std::span<const uint8_t> data, bool stop);
+  lib::Status WriteData(std::span<const uint8_t> data, bool stop);
 
   // Performs a read operation with no start / stop.
-  std::optional<Error> ReadData(std::span<uint8_t> data);
+  lib::Status ReadData(std::span<uint8_t> data);
 
   // Cleans up and forwards an error if any.
-  std::optional<Error> CleanupError(std::optional<Error> error);
+  void CleanupError(lib::Status error);
 
   // The configuration for this I2C peripheral.
   const Config config_;

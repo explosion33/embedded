@@ -242,7 +242,11 @@ TEST(I2cInitializes) {
       .scl = Pin::kPB6,
   });
 
-  EXPECT_EQ(i2c.Write(0x3, {}), fw::platform::I2cMaster::Error::kNack);
+  // TODO: Add test status helpers.
+  const auto res = i2c.Write(0x3, {});
+  EXPECT_FALSE(res.IsOk());
+  EXPECT_EQ(res.Code<fw::platform::I2cMaster::Error>(),
+            fw::platform::I2cMaster::Error::kNack);
 }
 
 }  // namespace

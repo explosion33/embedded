@@ -80,6 +80,7 @@ cc_library(
         "//fw/log:check",
         "//fw/os:critical",
         "//fw/os:time",
+        "//lib:status_helpers",
     ],
     target_compatible_with = TARGET_COMPATIBLE_WITH,
     visibility = ["//visibility:public"],

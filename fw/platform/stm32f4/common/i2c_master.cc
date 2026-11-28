@@ -8,6 +8,8 @@
 #include "fw/os/time.h"
 #include "fw/platform/common/i2c_master_interface.h"
 #include "fw/platform/stm32f4/common/ll_helpers.h"
+#include "lib/status.h"
+#include "lib/status_helpers.h"
 #include "stm32f4xx_ll_bus.h"
 #include "stm32f4xx_ll_gpio.h"
 #include "stm32f4xx_ll_i2c.h"
@@ -17,16 +19,17 @@ namespace fw::platform {
 
 namespace {
 
+// Helper function to call I2CMaster::Cleanup on a non OK status.
+#define RETURN_AND_CLEANUP(expr)                              \
+  do {                                                        \
+    if (lib::Status res = (expr); !res.IsOk()) [[unlikely]] { \
+      CleanupError(res);                                      \
+      return res;                                             \
+    }                                                         \
+  } while (false)
+
 // Arbitrary timeout for I2C operations.
 constexpr size_t kTimeoutMillis = 2;
-
-// TODO: Move to firmare status helpers library.
-#define RETURN_IF_ERROR(expr)                                \
-  do {                                                       \
-    if (auto _err = (expr); _err.has_value()) [[unlikely]] { \
-      return _err;                                           \
-    }                                                        \
-  } while (false)
 
 // Unwraps a std::optional value into its underlying type uing CHECK.
 // TODO: Move to lib/
@@ -110,9 +113,8 @@ I2C_TypeDef* GetLLI2c(size_t idx) {
 // Busy waits for the provided lambda condition to return true, or for an I2C
 // error.
 template <typename FlagFunction>
-std::optional<I2cMaster::Error> BusyWait(I2C_TypeDef* handle,
-                                         FlagFunction is_flag,
-                                         bool wait_until_clear = false) {
+lib::Status BusyWait(I2C_TypeDef* handle, FlagFunction is_flag,
+                     bool wait_until_clear = false) {
   const size_t start = fw::os::Millis();
   while (true) {
     const uint32_t res = is_flag(handle);
@@ -123,13 +125,13 @@ std::optional<I2cMaster::Error> BusyWait(I2C_TypeDef* handle,
       break;
     }
     if (LL_I2C_IsActiveFlag_AF(handle) > 0) {
-      return I2cMaster::Error::kNack;
+      return lib::Status(I2cMaster::Error::kNack);
     }
     if (fw::os::Millis() - start > kTimeoutMillis) {
-      return I2cMaster::Error::kTimeout;
+      return lib::Status(I2cMaster::Error::kTimeout);
     }
   }
-  return std::nullopt;
+  return lib::OkStatus();
 }
 
 }  // namespace
@@ -165,70 +167,66 @@ I2cMaster::~I2cMaster() {
   ResetPin(config_.sda);
 }
 
-std::optional<I2cMaster::Error> I2cMaster::CleanupError(
-    std::optional<Error> error) {
-  if (error.has_value()) {
+void I2cMaster::CleanupError(lib::Status error) {
+  if (!error.IsOk()) {
     I2C_TypeDef* handle = static_cast<I2C_TypeDef*>(handle_);
-    if (error.value() == Error::kNack) {
+    if (error.Code<Error>() == Error::kNack) {
       LL_I2C_ClearFlag_AF(handle);
     }
     LL_I2C_GenerateStopCondition(handle);
   }
-  return error;
 }
 
-std::optional<I2cMaster::Error> I2cMaster::WaitForIdle() {
+lib::Status I2cMaster::WaitForIdle() {
   I2C_TypeDef* handle = static_cast<I2C_TypeDef*>(handle_);
   RETURN_IF_ERROR(
       BusyWait(handle, LL_I2C_IsActiveFlag_BUSY, /*expected_set=*/true));
-  return std::nullopt;
+  return lib::OkStatus();
 }
 
-std::optional<I2cMaster::Error> I2cMaster::Start() {
+lib::Status I2cMaster::Start() {
   I2C_TypeDef* handle = static_cast<I2C_TypeDef*>(handle_);
   LL_I2C_GenerateStartCondition(handle);
-  RETURN_IF_ERROR(CleanupError(BusyWait(handle, LL_I2C_IsActiveFlag_SB)));
-  return std::nullopt;
+  RETURN_AND_CLEANUP(BusyWait(handle, LL_I2C_IsActiveFlag_SB));
+  return lib::OkStatus();
 }
 
-std::optional<I2cMaster::Error> I2cMaster::SetAddress(uint8_t address,
-                                                      bool write) {
+lib::Status I2cMaster::SetAddress(uint8_t address, bool write) {
   I2C_TypeDef* handle = static_cast<I2C_TypeDef*>(handle_);
 
   LL_I2C_TransmitData8(handle, (address << 1) | (write ? 0b0 : 0b1));
 
-  RETURN_IF_ERROR(CleanupError(BusyWait(handle, LL_I2C_IsActiveFlag_ADDR)));
+  RETURN_AND_CLEANUP(BusyWait(handle, LL_I2C_IsActiveFlag_ADDR));
   if (write) {
     LL_I2C_ClearFlag_ADDR(handle);
   }
-  return std::nullopt;
+  return lib::OkStatus();
 }
 
-std::optional<I2cMaster::Error> I2cMaster::WriteData(
-    std::span<const uint8_t> data, bool stop) {
+lib::Status I2cMaster::WriteData(std::span<const uint8_t> data, bool stop) {
   I2C_TypeDef* handle = static_cast<I2C_TypeDef*>(handle_);
 
   if (data.size() == 0) {
     if (stop) {
       LL_I2C_GenerateStopCondition(handle);
     }
-    return std::nullopt;
+    return lib::OkStatus();
   }
 
   for (const uint8_t byte : data) {
-    RETURN_IF_ERROR(CleanupError(BusyWait(handle, LL_I2C_IsActiveFlag_TXE)));
+    RETURN_AND_CLEANUP(BusyWait(handle, LL_I2C_IsActiveFlag_TXE));
     LL_I2C_TransmitData8(handle, byte);
   }
 
-  RETURN_IF_ERROR(CleanupError(BusyWait(handle, LL_I2C_IsActiveFlag_BTF)));
+  RETURN_AND_CLEANUP(BusyWait(handle, LL_I2C_IsActiveFlag_BTF));
 
   if (stop) {
     LL_I2C_GenerateStopCondition(handle);
   }
-  return std::nullopt;
+  return lib::OkStatus();
 }
 
-std::optional<I2cMaster::Error> I2cMaster::ReadData(std::span<uint8_t> data) {
+lib::Status I2cMaster::ReadData(std::span<uint8_t> data) {
   I2C_TypeDef* handle = static_cast<I2C_TypeDef*>(handle_);
 
   // The STM32F4 I2C peripheral has a double buffered read register. As such for
@@ -250,26 +248,24 @@ std::optional<I2cMaster::Error> I2cMaster::ReadData(std::span<uint8_t> data) {
     }
 
     // Wait for data and read.
-    RETURN_IF_ERROR(CleanupError(BusyWait(handle, LL_I2C_IsActiveFlag_RXNE)));
+    RETURN_AND_CLEANUP(BusyWait(handle, LL_I2C_IsActiveFlag_RXNE));
     data[i] = LL_I2C_ReceiveData8(handle);
   }
 
-  return std::nullopt;
+  return lib::OkStatus();
 }
 
-std::optional<I2cMaster::Error> I2cMaster::Write(
-    uint8_t address, std::span<const uint8_t> data) {
+lib::Status I2cMaster::Write(uint8_t address, std::span<const uint8_t> data) {
   // TODO: Use GenerateBitMask
   CHECK(address <= 0x7F);
   RETURN_IF_ERROR(WaitForIdle());
   RETURN_IF_ERROR(Start());
   RETURN_IF_ERROR(SetAddress(address, /*write=*/true));
   RETURN_IF_ERROR(WriteData(data, /*stop=*/true));
-  return std::nullopt;
+  return lib::OkStatus();
 }
 
-std::optional<I2cMaster::Error> I2cMaster::Read(uint8_t address,
-                                                std::span<uint8_t> data) {
+lib::Status I2cMaster::Read(uint8_t address, std::span<uint8_t> data) {
   // TODO: Use GenerateBitMask
   CHECK(address <= 0x7F);
   CHECK(data.size() > 0);
@@ -277,12 +273,12 @@ std::optional<I2cMaster::Error> I2cMaster::Read(uint8_t address,
   RETURN_IF_ERROR(Start());
   RETURN_IF_ERROR(SetAddress(address, /*write=*/false));
   RETURN_IF_ERROR(ReadData(data));
-  return std::nullopt;
+  return lib::OkStatus();
 }
 
-std::optional<I2cMaster::Error> I2cMaster::WriteRead(
-    uint8_t address, std::span<const uint8_t> write_data,
-    std::span<uint8_t> read_data) {
+lib::Status I2cMaster::WriteRead(uint8_t address,
+                                 std::span<const uint8_t> write_data,
+                                 std::span<uint8_t> read_data) {
   // TODO: Use GenerateBitMask
   CHECK(address <= 0x7F);
   CHECK(read_data.size() > 0);
@@ -293,7 +289,7 @@ std::optional<I2cMaster::Error> I2cMaster::WriteRead(
   RETURN_IF_ERROR(Start());
   RETURN_IF_ERROR(SetAddress(address, /*write=*/false));
   RETURN_IF_ERROR(ReadData(read_data));
-  return std::nullopt;
+  return lib::OkStatus();
 }
 
 }  // namespace fw::platform
