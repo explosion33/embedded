@@ -160,7 +160,6 @@ def main(
     t_pins, t_ports = _parse_pins(data)
     uarts = _parse_uarts(data)
     i2cs = _parse_i2cs(data)
-    print(i2cs)
 
     content_h = j2_h_template.render(
         namespace=namespace,
