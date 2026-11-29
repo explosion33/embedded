@@ -295,10 +295,12 @@ TEST(I2CLoopback) {
   });
 
   std::array<uint8_t, 2> data;
-  ASSERT_OK(master.WriteRead(0x12, kWriteData, data));
-  EXPECT_EQ(data, kReadData);
+  const lib::Status result = master.WriteRead(0x12, kWriteData, data);
 
   slave_thread.Join();
+
+  EXPECT_EQ(data, kReadData);
+  EXPECT_OK(result);
 }
 
 }  // namespace
