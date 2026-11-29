@@ -15,11 +15,13 @@ namespace {
 TEST(StatusHelpersTest, ReturnIfError) {
   const StatusOr<uint8_t> ok_result = []() -> StatusOr<uint8_t> {
     RETURN_IF_ERROR(OkStatus());
+    RETURN_IF_ERROR(OkStatus());
     return 0x1;
   }();
 
   const StatusOr<uint8_t> error_result = []() -> StatusOr<uint8_t> {
     RETURN_IF_ERROR(Status(0x1));
+    RETURN_IF_ERROR(Status(0x2));
     return 0x1;
   }();
 
@@ -46,7 +48,9 @@ TEST(StatusHelpersTest, AssignOrReturn) {
 
   EXPECT_FALSE([func]() -> StatusOr<bool> {
     ASSIGN_OR_RETURN(const bool res, func(true));
-    EXPECT_TRUE(res);
+    ASSIGN_OR_RETURN(const bool res2, func(true));
+    (void)res;
+    (void)res2;
     return true;
   }()
                                .IsOk());
