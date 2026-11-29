@@ -39,77 +39,6 @@ constexpr T Unwrap(std::optional<T> val) {
   return val.value();
 }
 
-// Configure the given pin for I2C output.
-// TODO: Pin configuration is repeated here and in USART, probably worth it to
-// expose this as a enum based configuration helper.
-void ConfigurePinForI2c(pins::Pin pin, uint8_t i2c_af) {
-  const pins::Port port = pins::GetPort(pin);
-
-  LL_AHB1_GRP1_EnableClock(internal::GetLLPortClock(port));
-
-  LL_GPIO_InitTypeDef gpio_init = {
-      .Pin = internal::GetLLPin(pins::GetPinIndex(pin)),
-      .Mode = LL_GPIO_MODE_ALTERNATE,
-      .Speed = LL_GPIO_SPEED_FREQ_MEDIUM,
-      .OutputType = LL_GPIO_OUTPUT_OPENDRAIN,
-      .Pull = LL_GPIO_PULL_UP,
-      .Alternate = i2c_af,
-  };
-  LL_GPIO_Init(internal::GetLLPort(port), &gpio_init);
-}
-
-// Resets the state of a GPIO pin.
-// TODO: Move to LL helper.
-void ResetPin(pins::Pin pin) {
-  const pins::Port port = pins::GetPort(pin);
-
-  LL_GPIO_InitTypeDef gpio_init = {
-      .Pin = internal::GetLLPin(pins::GetPinIndex(pin)),
-      .Mode = LL_GPIO_MODE_INPUT,
-      .Speed = LL_GPIO_SPEED_FREQ_LOW,
-      .Pull = LL_GPIO_PULL_NO,
-  };
-  LL_GPIO_Init(internal::GetLLPort(port), &gpio_init);
-}
-
-// Gets the LLI2c clock mask for the given i2c index.
-uint32_t GetLLI2cClock(size_t idx) {
-  switch (idx) {
-#if defined(LL_APB1_GRP1_PERIPH_I2C1)
-    case 1:
-      return LL_APB1_GRP1_PERIPH_I2C1;
-#endif
-#if defined(LL_APB1_GRP1_PERIPH_I2C2)
-    case 2:
-      return LL_APB1_GRP1_PERIPH_I2C2;
-#endif
-#if defined(LL_APB1_GRP1_PERIPH_I2C3)
-    case 3:
-      return LL_APB1_GRP1_PERIPH_I2C3;
-#endif
-  }
-  CHECK(false);
-}
-
-// Gets the LLI2c pointer for the given i2c index.
-I2C_TypeDef* GetLLI2c(size_t idx) {
-  switch (idx) {
-#if defined(I2C1)
-    case 1:
-      return I2C1;
-#endif
-#if defined(I2C2)
-    case 2:
-      return I2C2;
-#endif
-#if defined(I2C3)
-    case 3:
-      return I2C3;
-#endif
-  }
-  CHECK(false);
-}
-
 // Busy waits for the provided lambda condition to return true, or for an I2C
 // error.
 template <typename FlagFunction>
@@ -138,11 +67,11 @@ lib::Status BusyWait(I2C_TypeDef* handle, FlagFunction is_flag,
 
 I2cMaster::I2cMaster(const Config& config)
     : config_(config), pin_lock_({config.scl, config.sda}) {
-  LL_APB1_GRP1_EnableClock(GetLLI2cClock(static_cast<uint8_t>(config.i2c)));
-  ConfigurePinForI2c(config.scl,
-                     Unwrap(pins::GetI2cSclAf(config.i2c, config.scl)));
-  ConfigurePinForI2c(config.sda,
-                     Unwrap(pins::GetI2cSdaAf(config.i2c, config.sda)));
+  LL_APB1_GRP1_EnableClock(internal::GetLLI2cClock(config.i2c));
+  internal::ConfigurePinForI2c(
+      config.scl, Unwrap(pins::GetI2cSclAf(config.i2c, config.scl)));
+  internal::ConfigurePinForI2c(
+      config.sda, Unwrap(pins::GetI2cSdaAf(config.i2c, config.sda)));
 
   LL_I2C_InitTypeDef i2c_init{
       .PeripheralMode = LL_I2C_MODE_I2C,
@@ -152,7 +81,7 @@ I2cMaster::I2cMaster(const Config& config)
       .TypeAcknowledge = LL_I2C_ACK,
       .OwnAddrSize = LL_I2C_OWNADDRESS1_7BIT,
   };
-  I2C_TypeDef* handle = GetLLI2c(static_cast<uint8_t>(config.i2c));
+  I2C_TypeDef* handle = internal::GetLLI2c(config.i2c);
   LL_I2C_Init(handle, &i2c_init);
   LL_I2C_Enable(handle);
   handle_ = handle;
@@ -163,8 +92,8 @@ I2cMaster::~I2cMaster() {
   LL_I2C_Disable(handle);
   LL_I2C_DeInit(handle);
 
-  ResetPin(config_.scl);
-  ResetPin(config_.sda);
+  internal::ResetPin(config_.scl);
+  internal::ResetPin(config_.sda);
 }
 
 void I2cMaster::CleanupError(lib::Status error) {

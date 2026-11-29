@@ -20,6 +20,15 @@ cc_library(
 )
 
 cc_library(
+    name = "i2c_slave_interface",
+    hdrs = ["i2c_slave_interface.h"],
+    deps = [
+        "//lib:status",
+        "//lib:statusor",
+    ],
+)
+
+cc_library(
     name = "pin_lock",
     hdrs = ["pin_lock.h"],
     deps = [
