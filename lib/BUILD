@@ -1,0 +1,54 @@
+load("@rules_cc//cc:cc_library.bzl", "cc_library")
+load("@rules_cc//cc:cc_test.bzl", "cc_test")
+
+cc_library(
+    name = "status",
+    hdrs = ["status.h"],
+)
+
+cc_library(
+    name = "statusor",
+    hdrs = ["statusor.h"],
+    deps = [
+        ":status",
+    ],
+)
+
+cc_library(
+    name = "status_helpers",
+    hdrs = ["status_helpers.h"],
+    deps = [
+        ":status",
+        ":statusor",
+    ],
+)
+
+cc_test(
+    name = "status_test",
+    srcs = ["status_test.cc"],
+    deps = [
+        ":status",
+        "@googletest//:gtest_main",
+    ],
+)
+
+cc_test(
+    name = "statusor_test",
+    srcs = ["statusor_test.cc"],
+    deps = [
+        ":status",
+        ":statusor",
+        "@googletest//:gtest_main",
+    ],
+)
+
+cc_test(
+    name = "status_helpers_test",
+    srcs = ["status_helpers_test.cc"],
+    deps = [
+        ":status",
+        ":status_helpers",
+        ":statusor",
+        "@googletest//:gtest_main",
+    ],
+)
