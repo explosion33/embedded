@@ -76,4 +76,74 @@ constexpr uint32_t GetLLUsartClock(pins::Uart uart) {
   }
 }
 
+// Gets the LL I2C type definition from the provided i2c.
+inline I2C_TypeDef* GetLLI2c(pins::I2c i2c) {
+  switch (static_cast<uint8_t>(i2c)) {
+#if defined(I2C1)
+    case 1:
+      return I2C1;
+#endif
+#if defined(I2C2)
+    case 2:
+      return I2C2;
+#endif
+#if defined(I2C3)
+    case 3:
+      return I2C3;
+#endif
+  }
+  CHECK(false);
+}
+
+// Gets the LL I2C clock mask for the provided i2c.
+inline uint32_t GetLLI2cClock(pins::I2c i2c) {
+  switch (static_cast<uint8_t>(i2c)) {
+#if defined(LL_APB1_GRP1_PERIPH_I2C1)
+    case 1:
+      return LL_APB1_GRP1_PERIPH_I2C1;
+#endif
+#if defined(LL_APB1_GRP1_PERIPH_I2C2)
+    case 2:
+      return LL_APB1_GRP1_PERIPH_I2C2;
+#endif
+#if defined(LL_APB1_GRP1_PERIPH_I2C3)
+    case 3:
+      return LL_APB1_GRP1_PERIPH_I2C3;
+#endif
+  }
+  CHECK(false);
+}
+
+// Configure the given pin for I2C output.
+// TODO: Pin configuration is repeated here and in USART, probably worth it to
+// expose this as a enum based configuration helper.
+inline void ConfigurePinForI2c(pins::Pin pin, uint8_t i2c_af) {
+  const pins::Port port = pins::GetPort(pin);
+
+  LL_AHB1_GRP1_EnableClock(GetLLPortClock(port));
+
+  LL_GPIO_InitTypeDef gpio_init = {
+      .Pin = GetLLPin(pins::GetPinIndex(pin)),
+      .Mode = LL_GPIO_MODE_ALTERNATE,
+      .Speed = LL_GPIO_SPEED_FREQ_MEDIUM,
+      .OutputType = LL_GPIO_OUTPUT_OPENDRAIN,
+      .Pull = LL_GPIO_PULL_UP,
+      .Alternate = i2c_af,
+  };
+  LL_GPIO_Init(GetLLPort(port), &gpio_init);
+}
+
+// Resets the state of a GPIO pin to a floating input.
+inline void ResetPin(pins::Pin pin) {
+  const pins::Port port = pins::GetPort(pin);
+
+  LL_GPIO_InitTypeDef gpio_init = {
+      .Pin = GetLLPin(pins::GetPinIndex(pin)),
+      .Mode = LL_GPIO_MODE_INPUT,
+      .Speed = LL_GPIO_SPEED_FREQ_LOW,
+      .Pull = LL_GPIO_PULL_NO,
+  };
+  LL_GPIO_Init(GetLLPort(port), &gpio_init);
+}
+
 }  // namespace fw::platform::internal
