@@ -1,4 +1,7 @@
+#include <array>
+#include <cstdint>
 #include <cstdio>
+#include <initializer_list>
 
 #include "fw/os/mutex.h"
 #include "fw/os/task_wrapper.h"
@@ -7,6 +10,7 @@
 #include "fw/platform/stm32f4/common/gpio_input.h"
 #include "fw/platform/stm32f4/common/gpio_output.h"
 #include "fw/platform/stm32f4/common/i2c_master.h"
+#include "fw/platform/stm32f4/common/i2c_slave.h"
 #include "fw/platform/stm32f4/common/interrupts.h"
 #include "fw/platform/stm32f4/common/pin_map.h"
 #include "fw/testing/test.h"
@@ -247,6 +251,52 @@ TEST(I2cInitializes) {
   EXPECT_NOT_OK(res);
   EXPECT_EQ(res.Code<fw::platform::I2cMaster::Error>(),
             fw::platform::I2cMaster::Error::kNack);
+}
+
+TEST(I2CLoopback) {
+  constexpr size_t kSlaveTimeoutMs = 5;
+  constexpr uint8_t kAddress = 0x12;
+  constexpr size_t kDataSize = 2;
+  constexpr std::array<uint8_t, kDataSize> kWriteData = {0x1, 0x2};
+  constexpr std::array<uint8_t, kDataSize> kReadData = {0x2, 0x3};
+
+  fw::os::Thread slave_thread;
+  slave_thread.SetStackDepth(1024);
+  slave_thread.Start([&]() {
+    fw::platform::I2cSlave slave(fw::platform::I2cSlave::Config{
+        .i2c = fw::platform::pins::I2c::kI2C3,
+        .sda = Pin::kPB4,
+        .scl = Pin::kPA8,
+        .address = kAddress,
+    });
+
+    ASSERT_OK_AND_HOLDS(slave.Listen(kSlaveTimeoutMs),
+                        fw::platform::I2cSlave::Direction::kReceive);
+
+    std::array<uint8_t, kDataSize> data;
+    ASSERT_OK(slave.Receive(data));
+    EXPECT_EQ(data, kWriteData);
+
+    ASSERT_OK_AND_HOLDS(slave.Listen(kSlaveTimeoutMs),
+                        fw::platform::I2cSlave::Direction::kTransmit);
+
+    ASSERT_OK(slave.Transmit(kReadData));
+  });
+
+  // Short delay to allow the slave thread to initialize and reach its first
+  // timeout delay.
+  fw::os::Delay(1);
+  fw::platform::I2cMaster master(fw::platform::I2cMaster::Config{
+      .i2c = fw::platform::pins::I2c::kI2C1,
+      .sda = Pin::kPB9,
+      .scl = Pin::kPB8,
+  });
+
+  std::array<uint8_t, 2> data;
+  ASSERT_OK(master.WriteRead(0x12, kWriteData, data));
+  EXPECT_EQ(data, kReadData);
+
+  slave_thread.Join();
 }
 
 }  // namespace

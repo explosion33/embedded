@@ -12,6 +12,7 @@ cc_library(
         "//fw/platform/stm32f4/common:gpio_input",
         "//fw/platform/stm32f4/common:gpio_output",
         "//fw/platform/stm32f4/common:i2c_master",
+        "//fw/platform/stm32f4/common:i2c_slave",
         "//fw/platform/stm32f4/common:interrupts",
         "//fw/testing:test",
         "//lib:test_status_helpers",
