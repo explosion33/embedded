@@ -10,6 +10,7 @@
 #include "fw/platform/stm32f4/common/interrupts.h"
 #include "fw/platform/stm32f4/common/pin_map.h"
 #include "fw/testing/test.h"
+#include "lib/test_status_helpers.h"
 
 // Peripheral tests for STM32F4 based boards. Requires the following pin
 // connections to function:
@@ -242,9 +243,8 @@ TEST(I2cInitializes) {
       .scl = Pin::kPB6,
   });
 
-  // TODO: Add test status helpers.
   const auto res = i2c.Write(0x3, {});
-  EXPECT_FALSE(res.IsOk());
+  EXPECT_NOT_OK(res);
   EXPECT_EQ(res.Code<fw::platform::I2cMaster::Error>(),
             fw::platform::I2cMaster::Error::kNack);
 }
