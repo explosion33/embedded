@@ -20,6 +20,8 @@
 // connections to function:
 // PA_0 -> PA_1.
 // PA_4 is floating.
+// PB4 -> PB9
+// PA8 -> PB8
 namespace {
 
 using fw::platform::GpioInput;
