@@ -14,6 +14,7 @@ cc_library(
         "//fw/platform/stm32f4/common:i2c_master",
         "//fw/platform/stm32f4/common:interrupts",
         "//fw/testing:test",
+        "//lib:test_status_helpers",
     ],
     alwayslink = True,
 )

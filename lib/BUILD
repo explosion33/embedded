@@ -25,6 +25,15 @@ cc_library(
     ],
 )
 
+cc_library(
+    name = "test_status_helpers",
+    hdrs = ["test_status_helpers.h"],
+    deps = [
+        ":status",
+        ":statusor",
+    ],
+)
+
 cc_test(
     name = "status_test",
     srcs = ["status_test.cc"],
@@ -51,6 +60,17 @@ cc_test(
         ":status",
         ":status_helpers",
         ":statusor",
+        "@googletest//:gtest_main",
+    ],
+)
+
+cc_test(
+    name = "test_status_helpers_test",
+    srcs = ["test_status_helpers_test.cc"],
+    deps = [
+        ":status",
+        ":statusor",
+        ":test_status_helpers",
         "@googletest//:gtest_main",
     ],
 )
