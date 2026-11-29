@@ -32,6 +32,7 @@ cc_library(
     name = "ll",
     srcs = [
         "@stm32f4xx_hal_driver//:ll_gpio_src",
+        "@stm32f4xx_hal_driver//:ll_i2c_src",
         "@stm32f4xx_hal_driver//:ll_rcc_src",
         "@stm32f4xx_hal_driver//:ll_usart_src",
     ],
@@ -65,6 +66,26 @@ cc_library(
     deps = [
         ":pin_map",
         "//fw/log:check",
+        "//fw/platform/common:pin_lock",
+    ],
+)
+
+cc_library(
+    name = "i2c_master",
+    srcs = ["i2c_master.cc"],
+    hdrs = ["i2c_master.h"],
+    implementation_deps = [
+        ":ll",
+        ":ll_helpers",
+        "//fw/log:check",
+        "//fw/os:critical",
+        "//fw/os:time",
+    ],
+    target_compatible_with = TARGET_COMPATIBLE_WITH,
+    visibility = ["//visibility:public"],
+    deps = [
+        ":pin_map",
+        "//fw/platform/common:i2c_master_interface",
         "//fw/platform/common:pin_lock",
     ],
 )
