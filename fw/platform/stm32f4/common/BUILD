@@ -92,6 +92,28 @@ cc_library(
 )
 
 cc_library(
+    name = "i2c_slave",
+    srcs = ["i2c_slave.cc"],
+    hdrs = ["i2c_slave.h"],
+    implementation_deps = [
+        ":ll",
+        ":ll_helpers",
+        "//fw/log:check",
+        "//fw/os:time",
+        "//lib:status",
+        "//lib:status_helpers",
+    ],
+    target_compatible_with = TARGET_COMPATIBLE_WITH,
+    visibility = ["//visibility:public"],
+    deps = [
+        ":pin_map",
+        "//fw/platform/common:i2c_slave_interface",
+        "//fw/platform/common:pin_lock",
+        "//lib:statusor",
+    ],
+)
+
+cc_library(
     name = "halt",
     srcs = ["halt.cc"],
     implementation_deps = [":ll"],
