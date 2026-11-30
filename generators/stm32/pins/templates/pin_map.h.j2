@@ -33,6 +33,13 @@ enum class I2c : uint8_t {
 {% endfor %}  
 };
 
+// Enumeration of all Timer peripherals supported by this target.
+enum class Timer : uint8_t {
+{% for timer in timers %}
+    {{ timer.enum.enum_name }} = {{ timer.enum.enum_value }},
+{% endfor %}  
+};
+
 // Returns the port for the provided `pin`.
 constexpr Port GetPort(Pin pin) {
     switch (pin) {
@@ -71,7 +78,6 @@ constexpr std::optional<uint8_t> GetUartTxAf(Uart uart, Pin pin) {
     __builtin_unreachable();
     
 }
-
 
 // Returns the alternate function mapping to the provided uart for a RX pin.
 constexpr std::optional<uint8_t> GetUartRxAf(Uart uart, Pin pin) {
@@ -113,6 +119,23 @@ constexpr std::optional<uint8_t> GetI2cSclAf(I2c i2c, Pin pin) {
         case I2c::{{ i2c.enum.enum_name }}:
             switch (pin) {        
                 {% for pin in i2c.scl_pins %}
+                case Pin::{{ pin.enum_name }}: return {{ pin.enum_value }};
+                {% endfor %}
+                default:
+                    return std::nullopt;
+            }
+        {% endfor %}
+    }
+    __builtin_unreachable();
+}
+
+// Gets the AF value that maps the given pin to the given timer, or nullopt if there isn't one.
+constexpr std::optional<uint8_t> GetTimerAf(Timer timer, Pin pin) {
+    switch (timer) {
+        {% for timer in timers %}
+        case Timer::{{ timer.enum.enum_name }}:
+            switch (pin) {        
+                {% for pin in timer.pins %}
                 case Pin::{{ pin.enum_name }}: return {{ pin.enum_value }};
                 {% endfor %}
                 default:
