@@ -10,6 +10,7 @@ from generators.stm32.pins import stm32_data_parser
 PORT_PIN_REGEX = re.compile(r"^P(?P<port>\w)(?P<pin>\d+).*$")
 UART_REGEX = re.compile(r"^U(S|)ART(?P<idx>\d+)$")
 I2C_REGEX = re.compile(r"^I2C(?P<idx>\d+)$")
+TIMER_REGEX = re.compile(r"^TIM(?P<idx>\d+)$")
 
 
 def get_enum_name(pin_name: str):
@@ -71,6 +72,12 @@ class I2c:
     sda_pins: list[EnumValue]  # value is AF.
 
 
+@dataclasses.dataclass
+class Timer:
+    enum: EnumValue
+    pins: list[EnumValue]  # value is AF.
+
+
 def _parse_i2cs(data: stm32_data_parser.Stm32Data) -> list[I2c]:
     i2cs: list[I2c] = []
     for i2c in data.get_peripherals("i2c"):
@@ -124,6 +131,26 @@ def _parse_uarts(data: stm32_data_parser.Stm32Data) -> list[Uart]:
     return uarts
 
 
+def _parse_timers(data: stm32_data_parser.Stm32Data) -> list[Timer]:
+    timers: list[Timer] = []
+    for timer in data.get_peripherals("timer"):
+        match = re.search(TIMER_REGEX, timer.name)
+        if not match:
+            raise click.ClickException(f"Got unexpected timer name: '{timer.name}'")
+        idx = int(match.group("idx"))
+        entry = Timer(EnumValue(f"k{timer.name}", idx), [])
+
+        for pin in timer.pins:
+            pin_enum = EnumValue(get_enum_name(pin.pin), pin.af)
+            if pin_enum not in entry.pins:
+                entry.pins.append(pin_enum)
+
+        if len(entry.pins) > 0:
+            timers.append(entry)
+
+    return timers
+
+
 def _parse_pins(data: stm32_data_parser.Stm32Data) -> tuple[list[Pin], list[EnumValue]]:
     """Parses the raw data pins into a listt of Pin objects, and a list of Port enums."""
 
@@ -160,6 +187,7 @@ def main(
     t_pins, t_ports = _parse_pins(data)
     uarts = _parse_uarts(data)
     i2cs = _parse_i2cs(data)
+    timers = _parse_timers(data)
 
     content_h = j2_h_template.render(
         namespace=namespace,
@@ -167,6 +195,7 @@ def main(
         ports=t_ports,
         uarts=uarts,
         i2cs=i2cs,
+        timers=timers,
     )
     output_h.write_text(content_h)
 
