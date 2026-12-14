@@ -3,7 +3,7 @@
 #include <cstdint>
 
 #include "fw/platform/stm32f4/common/ll_helpers.h"
-#include "fw/platform/stm32f4/common/pin_number_map.h"
+#include "fw/platform/stm32f4/common/pin_map.h"
 #include "stm32f4xx_ll_bus.h"
 #include "stm32f4xx_ll_gpio.h"
 
