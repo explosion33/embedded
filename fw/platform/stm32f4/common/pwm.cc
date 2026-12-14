@@ -17,7 +17,7 @@ Pwm::Pwm(pins::Pin pin, pins::Timer timer)
 
 Pwm::~Pwm() { internal::ResetPin(pin_); }
 
-void Pwm::SetPeriod(uint32_t hz) { CHECK(false) << "TODO: Implement."; }
+void Pwm::SetFrequency(uint32_t hz) { CHECK(false) << "TODO: Implement."; }
 void Pwm::SetDutyCycle(float duty_cycle) { CHECK(false) << "TODO: Implement."; }
 
 }  // namespace fw::platform

@@ -12,7 +12,7 @@ class Pwm : public PwmInterface {
   explicit Pwm(pins::Pin pin, pins::Timer timer);
   ~Pwm();
 
-  void SetPeriod(uint32_t hz) override;
+  void SetFrequency(uint32_t hz) override;
   void SetDutyCycle(float duty_cycle) override;
 
  private:
