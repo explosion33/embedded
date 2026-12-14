@@ -23,6 +23,8 @@ class Uart {
   // Configures Uart with the provided config.
   explicit Uart(const Config& config);
 
+  ~Uart();
+
   // Writes the buffer to the UART transmitter, blocking until the write has
   // completed.
   void Write(const uint8_t* data, size_t size);
@@ -34,6 +36,9 @@ class Uart {
  private:
   // Type erased usart handle.
   void* handle_;
+
+  // The configuration for this Uart instance.
+  const Config& config_;
 
   // The pin lock for this UARTs pins.
   PinLock<pins::Pin>::Lock lock_;

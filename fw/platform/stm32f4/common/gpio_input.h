@@ -10,16 +10,20 @@ namespace fw::platform {
 class GpioInput : public GpioInputInterface {
  public:
   explicit GpioInput(pins::Pin pin);
+  ~GpioInput();
 
   bool Read() const override;
   void SetPull(Pull pull) override;
 
  private:
+  // The pin for this input pin.
+  const pins::Pin pin_;
+
   // The GPIO port for this input pin.
   const pins::Port port_;
 
-  // The pin for this input pin.
-  const uint8_t pin_;
+  // The pin number for this input pin.
+  const uint8_t pin_number_;
 
   // The pin lock for this GPIO pin
   PinLock<pins::Pin>::Lock lock_;
