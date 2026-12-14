@@ -10,6 +10,7 @@ namespace fw::platform {
 class GpioOutput : public GpioOutputInterface {
  public:
   explicit GpioOutput(pins::Pin pin);
+  ~GpioOutput();
 
   // Drives the pin high when `high`, otherwise low.
   void Set(bool high);
@@ -18,11 +19,14 @@ class GpioOutput : public GpioOutputInterface {
   void Toggle();
 
  private:
+  // The pin for this output pin.
+  const pins::Pin pin_;
+
   // The GPIO port for this output pin.
   const pins::Port port_;
 
-  // The pin for this output pin.
-  const uint8_t pin_;
+  // The pin number for this output pin.
+  const uint8_t pin_number_;
 
   // The pin lock for this GPIO pin
   PinLock<pins::Pin>::Lock lock_;

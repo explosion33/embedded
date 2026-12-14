@@ -11,7 +11,8 @@
 
 namespace fw::platform {
 
-Uart::Uart(const Config& config) : lock_({config.tx, config.rx}) {
+Uart::Uart(const Config& config)
+    : lock_({config.tx, config.rx}), config_(config) {
   USART_TypeDef* usart = internal::GetLLUsart(config.uart);
   handle_ = usart;
 
@@ -50,6 +51,11 @@ Uart::Uart(const Config& config) : lock_({config.tx, config.rx}) {
   LL_USART_Init(usart, &usart_init);
   LL_USART_ConfigAsyncMode(usart);
   LL_USART_Enable(usart);
+}
+
+Uart::~Uart() {
+  internal::ResetPin(config_.rx);
+  internal::ResetPin(config_.tx);
 }
 
 void Uart::Write(const uint8_t* data, size_t size) {
