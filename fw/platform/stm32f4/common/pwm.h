@@ -9,7 +9,7 @@ namespace fw::platform {
 // Drives a hardware PWM signal on a GPIO pin using timer compares.
 class Pwm : public PwmInterface {
  public:
-  explicit Pwm(pins::Pin pin, pins::Timer timer);
+  Pwm(pins::Pin pin, pins::Timer timer);
   ~Pwm();
 
   void SetFrequency(uint32_t hz) override;

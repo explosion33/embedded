@@ -177,13 +177,19 @@ inline uint32_t GetTimerFrequency(pins::Timer timer) {
   LL_RCC_ClocksTypeDef rcc_clocks;
   LL_RCC_GetSystemClocksFreq(&rcc_clocks);
 
-  const uint32_t presacle = IsTimerApb1(timer) ? LL_RCC_GetAPB1Prescaler()
-                                               : LL_RCC_GetAPB2Prescaler();
+  const bool is_apb1 = IsTimerApb1(timer);
+  const uint32_t prescale =
+      is_apb1 ? LL_RCC_GetAPB1Prescaler() : LL_RCC_GetAPB2Prescaler();
 
-  if (presacle == LL_RCC_APB1_DIV_1) {
-    return rcc_clocks.PCLK1_Frequency;
+  const uint32_t freq =
+      is_apb1 ? rcc_clocks.PCLK1_Frequency : rcc_clocks.PCLK2_Frequency;
+  const bool prescale_div1 =
+      prescale == (is_apb1 ? LL_RCC_APB1_DIV_1 : LL_RCC_APB2_DIV_1);
+
+  if (prescale_div1) {
+    return freq;
   }
-  return rcc_clocks.PCLK1_Frequency * 2U;
+  return freq * 2U;
 }
 
 // Gets the LL mask to enable the clock for the provided timer.

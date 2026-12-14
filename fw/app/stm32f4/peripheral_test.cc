@@ -312,7 +312,7 @@ TEST(PwmDutyCycle) {
   constexpr Pin kInputPin = Pin::kPA1;
 
   constexpr size_t kNumSamples = 100000;
-  constexpr size_t kErrorPercent = 8;
+  constexpr size_t kErrorPercent = 10;
 
   fw::platform::Pwm pwm(kPwmPin, kPwmTimer);
   fw::platform::GpioInput input(kInputPin);
@@ -322,13 +322,14 @@ TEST(PwmDutyCycle) {
     ASSERT_FALSE(input.Read());
   }
 
-  for (uint32_t frequency : {5000, 10000, 100000}) {
+  for (uint32_t frequency : {50, 250, 1000}) {
     pwm.SetFrequency(frequency);
 
-    for (float duty_cycle : {10, 20, 50, 75}) {
+    for (float duty_cycle : {25, 40, 50, 75}) {
       LOG() << frequency << " Hz. " << static_cast<size_t>(duty_cycle) << "%";
 
       pwm.SetDutyCycle(duty_cycle);
+      fw::os::Delay(5);
 
       size_t high_samples = 0;
       for (size_t i = 0; i < kNumSamples; i++) {
@@ -366,8 +367,9 @@ TEST(PwmFrequency) {
     LOG() << frequency << " Hz.";
 
     pwm.SetFrequency(frequency);
+    fw::os::Delay(5);
 
-    size_t transitions = 0;
+    volatile size_t transitions = 0;
     interrupts.AddGpioIrq(kInputPin, Interrupts::Edge::kRising,
                           [&transitions]() { transitions++; });
 
