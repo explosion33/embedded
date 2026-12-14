@@ -24,5 +24,11 @@ class Pwm : public PwmInterface {
 
   // The pin lock for this PWM pin.
   PinLock<pins::Pin>::Lock lock_;
+
+  // The current reload counter value.
+  uint32_t reload_ = 0;
+
+  // The current duty cycle.
+  float duty_cycle_ = 0;
 };
 }  // namespace fw::platform
