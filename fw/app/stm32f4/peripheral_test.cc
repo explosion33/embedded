@@ -13,6 +13,7 @@
 #include "fw/platform/stm32f4/common/i2c_slave.h"
 #include "fw/platform/stm32f4/common/interrupts.h"
 #include "fw/platform/stm32f4/common/pin_map.h"
+#include "fw/platform/stm32f4/common/pwm.h"
 #include "fw/testing/test.h"
 #include "lib/test_status_helpers.h"
 
@@ -301,6 +302,15 @@ TEST(I2CLoopback) {
 
   EXPECT_EQ(data, kReadData);
   EXPECT_OK(result);
+}
+
+TEST(PwmLoopback) {
+  // TODO: Implement Test.
+  constexpr Pin kPwmPin = Pin::kPA0;
+  constexpr fw::platform::pins::Timer kPwmTimer =
+      fw::platform::pins::Timer::kTIM2;
+
+  fw::platform::Pwm pwm(kPwmPin, kPwmTimer);
 }
 
 }  // namespace
