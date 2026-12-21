@@ -23,7 +23,10 @@ void AppMainTask(void*) {
 int main() {
   fw::board::Init();
 
-  configASSERT(xTaskCreate(&AppMainTask, "", kStackDepth, nullptr, 0,
+  // Use priority 1 so the main task never arbitrates with the idle task unless
+  // an explicit delay is specified. This is needed since the Idle task can
+  // invoke a CPU sleep.
+  configASSERT(xTaskCreate(&AppMainTask, "", kStackDepth, nullptr, 1,
                            nullptr) == pdPASS);
   vTaskStartScheduler();
   configASSERT(false);
