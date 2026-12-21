@@ -181,6 +181,24 @@ cc_library(
 )
 
 cc_library(
+    name = "pwm",
+    srcs = ["pwm.cc"],
+    hdrs = ["pwm.h"],
+    implementation_deps = [
+        ":ll",
+        ":ll_helpers",
+        "//fw/log:check",
+    ],
+    target_compatible_with = TARGET_COMPATIBLE_WITH,
+    visibility = ["//visibility:public"],
+    deps = [
+        ":pin_map",
+        "//fw/platform/common:pwm_interface",
+        "//fw/platform/common:pin_lock",
+    ],
+)
+
+cc_library(
     name = "freertos_config_stm32f4",
     hdrs = ["freertos/stm32f4_freertos_config.h"],
     target_compatible_with = TARGET_COMPATIBLE_WITH,

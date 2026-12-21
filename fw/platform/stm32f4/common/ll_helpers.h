@@ -1,9 +1,12 @@
 #pragma once
 
+#include <utility>
+
 #include "fw/log/check.h"
 #include "fw/platform/stm32f4/common/pin_map.h"
 #include "stm32f4xx_ll_bus.h"
 #include "stm32f4xx_ll_gpio.h"
+#include "stm32f4xx_ll_rcc.h"
 
 namespace fw::platform::internal {
 
@@ -146,4 +149,40 @@ inline void ResetPin(pins::Pin pin) {
   LL_GPIO_Init(GetLLPort(port), &gpio_init);
 }
 
+// Returns true if the provided timer is on the APB1 bus.
+constexpr bool IsTimerApb1(pins::Timer timer) {
+  switch (std::to_underlying(timer)) {
+    case 2:
+    case 3:
+    case 4:
+    case 5:
+    case 6:
+    case 7:
+    case 12:
+    case 13:
+    case 14:
+      return true;
+    case 1:
+    case 8:
+    case 9:
+    case 10:
+    case 11:
+      return false;
+  }
+  __builtin_unreachable();
+}
+
+// Gets the clock frequency in Hz for the provided timer.
+inline uint32_t GetTimerFrequency(pins::Timer timer) {
+  LL_RCC_ClocksTypeDef rcc_clocks;
+  LL_RCC_GetSystemClocksFreq(&rcc_clocks);
+
+  const uint32_t presacle = IsTimerApb1(timer) ? LL_RCC_GetAPB1Prescaler()
+                                               : LL_RCC_GetAPB2Prescaler();
+
+  if (presacle == LL_RCC_APB1_DIV_1) {
+    return rcc_clocks.PCLK1_Frequency;
+  }
+  return rcc_clocks.PCLK1_Frequency * 2U;
+}
 }  // namespace fw::platform::internal

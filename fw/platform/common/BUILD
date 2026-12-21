@@ -29,6 +29,12 @@ cc_library(
 )
 
 cc_library(
+    name = "pwm_interface",
+    hdrs = ["pwm_interface.h"],
+    deps = [],
+)
+
+cc_library(
     name = "pin_lock",
     hdrs = ["pin_lock.h"],
     deps = [
