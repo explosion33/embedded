@@ -54,5 +54,11 @@ TEST(PinMapStm32Data, I2c1) {
   EXPECT_EQ(GetI2cSdaAf(I2c::kI2C1, Pin::kPC15), std::nullopt);
 }
 
+TEST(PinMapStm32Data, Timer) {
+  EXPECT_EQ(GetTimerAf(Timer::kTIM3, Pin::kPC0), 1);
+  EXPECT_EQ(GetTimerAf(Timer::kTIM3, Pin::kPC1), 2);
+  EXPECT_EQ(GetTimerAf(Timer::kTIM3, Pin::kPC10), std::nullopt);
+}
+
 }  // namespace
 }  // namespace generators::pins
