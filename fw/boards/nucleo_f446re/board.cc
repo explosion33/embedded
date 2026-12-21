@@ -18,13 +18,24 @@ constexpr platform::Uart::Config kConsoleUart = {
     .baud_rate = 115200,
 };
 
+// HSE 8MHz (bypass) / 4 * 96 = 192MHz VCO.
+//   SYSCLK        = 192 / 6 = 32MHz
+//   HCLK          = 32Mhz / 16Mhz
+//   PCLK1         = 16MHz
+//   PCLK2         = 16MHz
+//   USB / SDIO    = 192MHz / 4 = 48MHz
+constexpr platform::ClockConfig kClockConfig{
+    .oscillator = platform::Oscillator::kHseBypass,
+    .pll =
+        platform::PllConfig{.m = 4, .n = 96, .p = platform::PllP::k6, .q = 4},
+    .ahb = platform::AhbDiv::k2,
+    .apb1 = platform::ApbDiv::k1,
+    .apb2 = platform::ApbDiv::k1,
+};
+
 }  // namespace
 
-void Init() {
-  // The Nucleo has no HSE crystal fitted. Its HSE input is the 8MHz clock
-  // output (MCO) of the on-board STLINK.
-  (void)platform::UseHseAsSystemClock(platform::HseMode::kBypass);
-}
+void Init() { (void)platform::ConfigureClocks(kClockConfig); }
 
 platform::Uart& Console() {
   static platform::Uart console(kConsoleUart);

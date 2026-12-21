@@ -28,7 +28,6 @@
 
 // Tracks the live core clock, so changing the clock tree before starting the
 // scheduler needs no config change.
-// TODO: Configure the PLL. The F4 currently runs from the 16MHz HSI.
 #ifndef configCPU_CLOCK_HZ
 #define configCPU_CLOCK_HZ SystemCoreClock
 #endif
