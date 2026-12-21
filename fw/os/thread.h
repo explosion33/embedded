@@ -127,8 +127,9 @@ class Thread {
   // The stack depth of the next spawned task.
   size_t stack_depth_ = internal::Task::GetMinimalStackSize();
 
-  // The priority of the next spawned task.
-  size_t priority_ = 0;
+  // The priority of the next spawned task. Defaults to 1 so a running task is
+  // always higher priority than the idle task.
+  size_t priority_ = 1;
 
   // Semaphore to track the state of the thread. 0 if running / scheduled, 1 if
   // not.
