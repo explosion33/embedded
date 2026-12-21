@@ -2,6 +2,7 @@
 
 #include "fw/platform/stm32f4/common/clock.h"
 #include "fw/platform/stm32f4/common/pin_map.h"
+#include "fw/platform/stm32f4/common/power.h"
 #include "fw/platform/stm32f4/common/uart.h"
 
 namespace fw::board {
@@ -35,7 +36,10 @@ constexpr platform::ClockConfig kClockConfig{
 
 }  // namespace
 
-void Init() { (void)platform::ConfigureClocks(kClockConfig); }
+void Init() {
+  (void)platform::ConfigureClocks(kClockConfig);
+  platform::KeepDebugInSleep();
+}
 
 platform::Uart& Console() {
   static platform::Uart console(kConsoleUart);

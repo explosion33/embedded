@@ -31,6 +31,7 @@ cc_library(
     target_compatible_with = ["//fw/platform/constraints:stm32f411"],
     implementation_deps = [
         "//fw/platform/stm32f4/common:clock",
+        "//fw/platform/stm32f4/common:power",
     ],
     deps = [
         "//fw/platform/stm32f4/common:uart",

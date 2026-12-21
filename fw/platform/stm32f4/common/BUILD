@@ -241,11 +241,21 @@ cc_library(
     ],
     target_compatible_with = TARGET_COMPATIBLE_WITH,
     visibility = ["//visibility:public"],
+    implementation_deps = [":cmsis"],
     deps = [
         "//fw/log",
         "@freertos_kernel//:freertos",
     ],
     alwayslink = True,
+)
+
+cc_library(
+    name = "power",
+    srcs = ["power.cc"],
+    hdrs = ["power.h"],
+    implementation_deps = [":ll"],
+    target_compatible_with = TARGET_COMPATIBLE_WITH,
+    visibility = ["//visibility:public"],
 )
 
 cc_library(

@@ -54,12 +54,8 @@
 #define configUSE_PORT_OPTIMISED_TASK_SELECTION 1
 #endif
 
-// Disables the supression of tick while tasks are idle.
-// TODO: This disabled low-power modes, if these are needed this should be
-// enabled. This would require enabling the low power timer and time-correction
-// on wake.
 #ifndef configUSE_TICKLESS_IDLE
-#define configUSE_TICKLESS_IDLE 0
+#define configUSE_TICKLESS_IDLE 1
 #endif
 
 // Configure 8 task priority levels.
@@ -178,7 +174,7 @@
 // The hooks enabled here are defined in freertos_hooks.cc.
 
 #ifndef configUSE_IDLE_HOOK
-#define configUSE_IDLE_HOOK 0
+#define configUSE_IDLE_HOOK 1
 #endif
 
 #ifndef configUSE_TICK_HOOK

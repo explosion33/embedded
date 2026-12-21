@@ -1,9 +1,10 @@
-// Application hooks the FreeRTOS kernel calls when it detects a fatal error.
+// Application hooks the FreeRTOS kernel calls.
 
 #include "FreeRTOS.h"
 #include "task.h"
 
 #include "fw/log/log.h"
+#include "stm32f4xx.h"
 
 extern "C" {
 
@@ -16,5 +17,7 @@ void vApplicationStackOverflowHook(TaskHandle_t task, char* task_name) {
 }
 
 void vApplicationMallocFailedHook() { LOG_FATAL("FreeRTOS heap exhausted"); }
+
+void vApplicationIdleHook() { __WFI(); }
 
 }  // extern "C"
