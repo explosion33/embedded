@@ -65,7 +65,10 @@ cc_library(
     name = "clock",
     srcs = ["clock.cc"],
     hdrs = ["clock.h"],
-    implementation_deps = [":ll"],
+    implementation_deps = [
+        ":ll",
+        "//fw/log:check",
+    ],
     target_compatible_with = TARGET_COMPATIBLE_WITH,
     visibility = ["//visibility:public"],
 )
