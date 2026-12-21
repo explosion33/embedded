@@ -241,6 +241,7 @@ TEST(FreeRTOSInterrupt) {
   output.Toggle();
   t.Join();
   EXPECT_EQ(calls, 1);
+  interrupts.RemoveGpioIrq(kPin);
 }
 
 TEST(I2cInitializes) {
@@ -304,13 +305,84 @@ TEST(I2CLoopback) {
   EXPECT_OK(result);
 }
 
-TEST(PwmLoopback) {
-  // TODO: Implement Test.
+TEST(PwmDutyCycle) {
   constexpr Pin kPwmPin = Pin::kPA0;
   constexpr fw::platform::pins::Timer kPwmTimer =
       fw::platform::pins::Timer::kTIM2;
+  constexpr Pin kInputPin = Pin::kPA1;
+
+  constexpr size_t kNumSamples = 100000;
+  constexpr size_t kErrorPercent = 10;
 
   fw::platform::Pwm pwm(kPwmPin, kPwmTimer);
+  fw::platform::GpioInput input(kInputPin);
+
+  // No duty cycle should default to always low.
+  for (size_t i = 0; i < 1000; i++) {
+    ASSERT_FALSE(input.Read());
+  }
+
+  for (uint32_t frequency : {50, 250, 1000}) {
+    pwm.SetFrequency(frequency);
+
+    for (float duty_cycle : {25, 40, 50, 75}) {
+      LOG() << frequency << " Hz. " << static_cast<size_t>(duty_cycle) << "%";
+
+      pwm.SetDutyCycle(duty_cycle);
+      fw::os::Delay(5);
+
+      size_t high_samples = 0;
+      for (size_t i = 0; i < kNumSamples; i++) {
+        if (input.Read()) {
+          high_samples++;
+        }
+      }
+
+      const size_t expected_samples = kNumSamples * duty_cycle / 100;
+      const size_t expected_error = expected_samples * kErrorPercent / 100;
+      EXPECT_LE(high_samples, expected_samples + expected_error)
+          << expected_samples << " " << high_samples;
+      EXPECT_GE(high_samples, expected_samples - expected_error)
+          << expected_samples << " " << high_samples;
+    }
+  }
+}
+
+TEST(PwmFrequency) {
+  constexpr Pin kPwmPin = Pin::kPA0;
+  constexpr fw::platform::pins::Timer kPwmTimer =
+      fw::platform::pins::Timer::kTIM2;
+  constexpr Pin kInputPin = Pin::kPA1;
+
+  constexpr size_t kRunMs = 100;
+  constexpr size_t kErrorPercent = 5;
+
+  fw::platform::Pwm pwm(kPwmPin, kPwmTimer);
+  fw::platform::GpioInput input(kInputPin);
+  Interrupts& interrupts = Interrupts::Get();
+
+  pwm.SetDutyCycle(50);
+
+  for (uint32_t frequency : {10000, 50000, 100000}) {
+    LOG() << frequency << " Hz.";
+
+    pwm.SetFrequency(frequency);
+    fw::os::Delay(5);
+
+    volatile size_t transitions = 0;
+    interrupts.AddGpioIrq(kInputPin, Interrupts::Edge::kRising,
+                          [&transitions]() { transitions++; });
+
+    fw::os::Delay(kRunMs);
+    interrupts.RemoveGpioIrq(kInputPin);
+
+    const size_t freq_hz = transitions * 1000 / kRunMs;
+    const size_t expected_error = frequency * kErrorPercent / 100;
+    EXPECT_LE(freq_hz, frequency + expected_error)
+        << freq_hz << " " << frequency;
+    EXPECT_GE(freq_hz, frequency - expected_error)
+        << freq_hz << " " << frequency;
+  }
 }
 
 }  // namespace

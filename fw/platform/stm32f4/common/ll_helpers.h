@@ -177,12 +177,132 @@ inline uint32_t GetTimerFrequency(pins::Timer timer) {
   LL_RCC_ClocksTypeDef rcc_clocks;
   LL_RCC_GetSystemClocksFreq(&rcc_clocks);
 
-  const uint32_t presacle = IsTimerApb1(timer) ? LL_RCC_GetAPB1Prescaler()
-                                               : LL_RCC_GetAPB2Prescaler();
+  const bool is_apb1 = IsTimerApb1(timer);
+  const uint32_t prescale =
+      is_apb1 ? LL_RCC_GetAPB1Prescaler() : LL_RCC_GetAPB2Prescaler();
 
-  if (presacle == LL_RCC_APB1_DIV_1) {
-    return rcc_clocks.PCLK1_Frequency;
+  const uint32_t freq =
+      is_apb1 ? rcc_clocks.PCLK1_Frequency : rcc_clocks.PCLK2_Frequency;
+  const bool prescale_div1 =
+      prescale == (is_apb1 ? LL_RCC_APB1_DIV_1 : LL_RCC_APB2_DIV_1);
+
+  if (prescale_div1) {
+    return freq;
   }
-  return rcc_clocks.PCLK1_Frequency * 2U;
+  return freq * 2U;
 }
+
+// Gets the LL mask to enable the clock for the provided timer.
+constexpr uint32_t GetLLTimerClockEnableMask(pins::Timer timer) {
+  // TODO: Use lib GenerateBit.
+  switch (std::to_underlying(timer)) {
+    // APB1
+    case 2:
+      return 1 << 0;
+    case 3:
+      return 1 << 1;
+    case 4:
+      return 1 << 2;
+    case 5:
+      return 1 << 3;
+    case 6:
+      return 1 << 4;
+    case 7:
+      return 1 << 5;
+    case 12:
+      return 1 << 6;
+    case 13:
+      return 1 << 7;
+    case 14:
+      return 1 << 8;
+    // APB2.
+    case 1:
+      return 1 << 0;
+    case 8:
+      return 1 << 1;
+    case 9:
+      return 1 << 16;
+    case 10:
+      return 1 << 17;
+    case 11:
+      return 1 << 18;
+  }
+  __builtin_unreachable();
+}
+
+// Gets the LL Timer type from the provided enum variant.
+inline TIM_TypeDef* GetLLTimer(pins::Timer timer) {
+  switch (std::to_underlying(timer)) {
+#ifdef TIM2
+    case 2:
+      return TIM2;
+#endif
+#ifdef TIM3
+    case 3:
+      return TIM3;
+#endif
+#ifdef TIM4
+    case 4:
+      return TIM4;
+#endif
+#ifdef TIM5
+    case 5:
+      return TIM5;
+#endif
+#ifdef TIM6
+    case 6:
+      return TIM6;
+#endif
+#ifdef TIM7
+    case 7:
+      return TIM7;
+#endif
+#ifdef TIM12
+    case 12:
+      return TIM12;
+#endif
+#ifdef TIM13
+    case 13:
+      return TIM13;
+#endif
+#ifdef TIM14
+    case 14:
+      return TIM14;
+#endif
+#ifdef TIM1
+    case 1:
+      return TIM1;
+#endif
+#ifdef TIM8
+    case 8:
+      return TIM8;
+#endif
+#ifdef TIM9
+    case 9:
+      return TIM9;
+#endif
+#ifdef TIM10
+    case 10:
+      return TIM10;
+#endif
+#ifdef TIM11
+    case 11:
+      return TIM11;
+#endif
+  }
+  CHECK(false);
+}
+
+// Gets the counter resolution (bitwidth) for the provided timer.
+constexpr size_t GetTimerResolution(pins::Timer timer) {
+  switch (std::to_underlying(timer)) {
+    case 2:
+    case 5:
+      return 32;
+    default:
+      return 16;
+  }
+  __builtin_unreachable();
+}
+
 }  // namespace fw::platform::internal
