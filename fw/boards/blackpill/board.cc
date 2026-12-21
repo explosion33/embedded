@@ -1,5 +1,6 @@
 #include "fw/boards/blackpill/board.h"
 
+#include "fw/platform/stm32f4/common/clock.h"
 #include "fw/platform/stm32f4/common/pin_map.h"
 #include "fw/platform/stm32f4/common/uart.h"
 
@@ -18,9 +19,12 @@ constexpr platform::Uart::Config kConsoleUart = {
     .baud_rate = 115200,
 };
 
+// Bypasses PLL and runs direct from HSI.
+constexpr platform::ClockConfig kClockConfig{};
+
 }  // namespace
 
-void Init() {}
+void Init() { (void)platform::ConfigureClocks(kClockConfig); }
 
 platform::Uart& Console() {
   static platform::Uart console(kConsoleUart);
