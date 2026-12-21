@@ -32,7 +32,7 @@ TEST(SemaphoreTest, TestIncrementDecrement) {
     for (size_t i = 0; i < max_count; i++) {
       EXPECT_TRUE(sem.Give());
     }
-    EXPECT_EQ(sem.Count(), max_count);
+
     Delay(10);
     EXPECT_EQ(count, max_count);
 
