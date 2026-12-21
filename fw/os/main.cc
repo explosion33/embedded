@@ -3,6 +3,12 @@
 #include "FreeRTOS.h"
 #include "task.h"
 
+namespace fw::board {
+// Forward declared board Init() function. Must be defined in each apps linked
+// `board.h` file.
+void Init();
+}  // namespace fw::board
+
 namespace {
 // Arbitrarily sized, increase or decrease as needed. Sized to fit LOG_FATAL
 // error messages.
@@ -15,6 +21,8 @@ void AppMainTask(void*) {
 }  // namespace
 
 int main() {
+  fw::board::Init();
+
   configASSERT(xTaskCreate(&AppMainTask, "", kStackDepth, nullptr, 0,
                            nullptr) == pdPASS);
   vTaskStartScheduler();

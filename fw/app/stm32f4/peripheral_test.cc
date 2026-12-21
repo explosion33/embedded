@@ -363,7 +363,7 @@ TEST(PwmFrequency) {
 
   pwm.SetDutyCycle(50);
 
-  for (uint32_t frequency : {10000, 50000, 100000}) {
+  for (uint32_t frequency : {5000, 10000, 50000}) {
     LOG() << frequency << " Hz.";
 
     pwm.SetFrequency(frequency);
