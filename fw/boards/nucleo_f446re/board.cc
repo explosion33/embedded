@@ -32,6 +32,7 @@ constexpr platform::ClockConfig kClockConfig{
     .ahb = platform::AhbDiv::k2,
     .apb1 = platform::ApbDiv::k1,
     .apb2 = platform::ApbDiv::k1,
+    .scale = platform::VoltageScale::k3,
 };
 
 }  // namespace
