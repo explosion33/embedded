@@ -79,6 +79,8 @@ struct ClockConfig {
 //                        -> /P (SYSCLK) -> /AHB (HCLK) -> (CPU, DMA, Mem)
 //                        -> /Q (48MHZ)          -> /APB1 (APB1 Peripherals)
 //                                               -> /APB2 (APB2 Peripherals)
+// Function does not validate resulting clock frequencies. These must be checked
+// against the data sheet.
 [[nodiscard]] bool ConfigureClocks(const ClockConfig& valid_config);
 
 }  // namespace fw::platform
