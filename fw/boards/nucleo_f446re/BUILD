@@ -16,6 +16,7 @@ platform(
     flags = [
         "--@freertos_kernel//:config=//fw/boards/nucleo_f446re:freertos_config",
         "--//fw/log:backend=//fw/boards/nucleo_f446re:log_backend",
+        "--//fw/platform/stm32f4/common:board_config=//fw/boards/nucleo_f446re:board_config",
     ],
 )
 
@@ -28,10 +29,18 @@ cc_library(
     additional_linker_inputs = [LINKER_SCRIPT],
     linkopts = ["-T$(execpath %s)" % LINKER_SCRIPT],
     target_compatible_with = ["//fw/platform/constraints:stm32f446"],
+    implementation_deps = [
+        "//fw/platform/stm32f4/common:clock",
+    ],
     deps = [
         "//fw/platform/stm32f4/common:uart",
         "//fw/platform/stm32f4/f446",
     ],
+)
+
+cc_library(
+    name = "board_config",
+    defines = ["HSE_VALUE=8000000U"],
 )
 
 cc_library(

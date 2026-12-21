@@ -1,5 +1,6 @@
 #include "fw/boards/nucleo_f446re/board.h"
 
+#include "fw/platform/stm32f4/common/clock.h"
 #include "fw/platform/stm32f4/common/pin_map.h"
 #include "fw/platform/stm32f4/common/uart.h"
 
@@ -18,6 +19,12 @@ constexpr platform::Uart::Config kConsoleUart = {
 };
 
 }  // namespace
+
+void Init() {
+  // The Nucleo has no HSE crystal fitted. Its HSE input is the 8MHz clock
+  // output (MCO) of the on-board STLINK.
+  (void)platform::UseHseAsSystemClock(platform::HseMode::kBypass);
+}
 
 platform::Uart& Console() {
   static platform::Uart console(kConsoleUart);

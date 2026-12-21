@@ -13,6 +13,19 @@ VENDOR_COPTS = [
 # find an ARM toolchain.
 TARGET_COMPATIBLE_WITH = ["@platforms//os:none"]
 
+# Board level settings the vendor code is compiled with. Boards point this at
+# a library carrying their defines through `platform(flags = ...)`.
+label_flag(
+    name = "board_config",
+    build_setting_default = ":no_board_config",
+    visibility = ["//visibility:public"],
+)
+
+cc_library(
+    name = "no_board_config",
+    target_compatible_with = ["@platforms//:incompatible"],
+)
+
 cc_library(
     name = "cmsis",
     srcs = ["@cmsis_device_f4//:system_src"],
@@ -25,7 +38,10 @@ cc_library(
         no_match_error = "//fw/platform/stm32f4 requires an STM32F4 target platform",
     ),
     target_compatible_with = TARGET_COMPATIBLE_WITH,
-    deps = ["@cmsis_device_f4//:headers"],
+    deps = [
+        ":board_config",
+        "@cmsis_device_f4//:headers",
+    ],
 )
 
 cc_library(
@@ -43,6 +59,15 @@ cc_library(
         ":cmsis",
         "@stm32f4xx_hal_driver//:ll_headers",
     ],
+)
+
+cc_library(
+    name = "clock",
+    srcs = ["clock.cc"],
+    hdrs = ["clock.h"],
+    implementation_deps = [":ll"],
+    target_compatible_with = TARGET_COMPATIBLE_WITH,
+    visibility = ["//visibility:public"],
 )
 
 cc_library(

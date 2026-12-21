@@ -20,6 +20,8 @@ constexpr platform::Uart::Config kConsoleUart = {
 
 }  // namespace
 
+void Init() {}
+
 platform::Uart& Console() {
   static platform::Uart console(kConsoleUart);
   return console;
