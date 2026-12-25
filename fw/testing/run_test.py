@@ -82,6 +82,12 @@ def error(msg: str):
     type=str,
 )
 @click.option(
+    "--board",
+    required=True,
+    type=str,
+    help="The name of the board this test was built for.",
+)
+@click.option(
     "--target",
     required=True,
     type=str,
@@ -90,7 +96,7 @@ def error(msg: str):
 @click.option(
     "--negative", required=False, type=bool, default=False, help="Passes the test on test failure."
 )
-def main(binary_rlocation: str, target: str, negative: bool):
+def main(binary_rlocation: str, board: str, target: str, negative: bool):
     binary_path = runfiles.Create().Rlocation(binary_rlocation)
     if binary_path is None:
         raise click.ClickException(f"Could not find '{binary_rlocation}' in runfiles.")
