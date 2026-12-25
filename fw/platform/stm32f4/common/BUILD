@@ -227,6 +227,23 @@ cc_library(
 )
 
 cc_library(
+    name = "watchdog",
+    srcs = ["watchdog.cc"],
+    hdrs = ["watchdog.h"],
+    implementation_deps = [
+        ":ll",
+        ":ll_helpers",
+        "//fw/log:check",
+        "//fw/os:time",
+    ],
+    target_compatible_with = TARGET_COMPATIBLE_WITH,
+    visibility = ["//visibility:public"],
+    deps = [
+        "//fw/platform/common:watchdog_interface",
+    ],
+)
+
+cc_library(
     name = "freertos_config_stm32f4",
     hdrs = ["freertos/stm32f4_freertos_config.h"],
     target_compatible_with = TARGET_COMPATIBLE_WITH,

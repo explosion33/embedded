@@ -97,7 +97,12 @@ def main(binary_rlocation: str, target: str, negative: bool):
 
     with serial.Serial("/dev/ttyACM0", 115200, timeout=1) as ser:
         with terminal_color(TerminalColor.GREY):
-            flash.flash_from(pathlib.Path(binary_path), target, None)
+            # The binary previously on the target may still be running (and
+            # printing) until the flasher halts it. Drop anything it sent once
+            # the target is halted, so only the new binary's output is parsed.
+            flash.flash_from(
+                pathlib.Path(binary_path), target, None, before_reset=ser.reset_input_buffer
+            )
 
         test_names = []
         test_statuses = []

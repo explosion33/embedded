@@ -20,3 +20,16 @@ cc_library(
     ],
     alwayslink = True,
 )
+
+cc_library(
+    name = "watchdog_test_lib",
+    srcs = ["watchdog_test.cc"],
+    deps = [
+        "//fw/os:time",
+        "//fw/platform/stm32f4/common:freertos",
+        "//fw/platform/stm32f4/common:watchdog",
+        "//fw/testing:test",
+        "//lib:test_status_helpers",
+    ],
+    alwayslink = True,
+)

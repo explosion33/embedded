@@ -52,3 +52,8 @@ cc_test(
         "@googletest//:gtest_main",
     ],
 )
+
+cc_library(
+    name = "watchdog_interface",
+    hdrs = ["watchdog_interface.h"],
+)

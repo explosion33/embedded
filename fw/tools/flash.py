@@ -1,6 +1,7 @@
 import dataclasses
 import os
 import pathlib
+from collections.abc import Callable
 
 import click
 from pyocd.core import helpers, session
@@ -70,6 +71,9 @@ class FlashConfig:
     target: str
     reset: bool = True
     verbose: bool = False
+    # Called after programming while the target is still halted, immediately
+    # before the final reset (if any).
+    before_reset: Callable[[], None] | None = None
 
     def __str__(self):
         return (
@@ -124,16 +128,27 @@ def flash(config: FlashConfig):
         if config.verbose:
             print("Flashing Complete")
 
+        if config.before_reset is not None:
+            config.before_reset()
+
         if config.reset:
             if config.verbose:
                 print("Resetting Target")
             target.reset()
 
 
-def flash_from(binary_path: pathlib.Path, target: str, uid: str | None):
+def flash_from(
+    binary_path: pathlib.Path,
+    target: str,
+    uid: str | None,
+    before_reset: Callable[[], None] | None = None,
+):
     """
     Flashes the binary at the provided path to the first debug probe found that
     matches the provided target.
+
+    If provided, `before_reset` is called once the binary is programmed and the
+    target is still halted, right before it is reset into the new binary.
     """
 
     probes = get_probe_infos()
@@ -167,6 +182,7 @@ def flash_from(binary_path: pathlib.Path, target: str, uid: str | None):
             target=target,
             reset=True,
             verbose=True,
+            before_reset=before_reset,
         )
     )
 
