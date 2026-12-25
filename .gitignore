@@ -3,3 +3,6 @@
 /compile_commands.json
 /external
 /.cache/
+
+# Local device registry storage
+/fw/tools/device_registry.txt

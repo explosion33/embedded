@@ -1,18 +1,9 @@
-import dataclasses
 import pathlib
 
 import simple_term_menu
 import usb.core
 
-
-@dataclasses.dataclass
-class Device:
-    """Struct containing the data for a USB device."""
-
-    vid: int
-    pid: int
-    tty: str
-    name: str | None
+from fw.tools.device_registry import Device
 
 
 def _get_ttys() -> list[Device]:
@@ -38,7 +29,7 @@ def _get_ttys() -> list[Device]:
             vid = int(vid_path.read_text().strip(), 16)
             pid = int(pid_path.read_text().strip(), 16)
 
-            devices.append(Device(vid, pid, f"/dev/{tty.name}", None))
+            devices.append(Device(vid, pid, f"/dev/{tty.name}", None, None))
             break
 
     return devices
