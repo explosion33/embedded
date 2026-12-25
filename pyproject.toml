@@ -15,6 +15,7 @@ dev = [
     "pyocd==0.45.1",
     "pyserial==3.5",
     "Jinja2==3.1.6",
+    "pyusb==1.3.1",
     # Adds clang-format to the uv.lock allowing bazel rules python to read and use
     # these packages.
     "clang-format==23.1.1",
