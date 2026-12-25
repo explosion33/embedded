@@ -3,10 +3,10 @@ import pathlib
 import simple_term_menu
 import usb.core
 
-from fw.tools.device_registry import Device
+from fw.tools import device_registry
 
 
-def _get_ttys() -> list[Device]:
+def _get_ttys() -> list[device_registry.Device]:
     """Gets TTY USB devices by walking the sys file path."""
     devices = []
 
@@ -29,13 +29,13 @@ def _get_ttys() -> list[Device]:
             vid = int(vid_path.read_text().strip(), 16)
             pid = int(pid_path.read_text().strip(), 16)
 
-            devices.append(Device(vid, pid, f"/dev/{tty.name}", None, None))
+            devices.append(device_registry.Device(vid, pid, f"/dev/{tty.name}", None, None))
             break
 
     return devices
 
 
-def _apply_names(devices: list[Device]) -> None:
+def _apply_names(devices: list[device_registry.Device]) -> None:
     """Applies manufacturer / product names to devices if available."""
     mapping: dict[tuple[int, int], str] = {}
     for dev in usb.core.find(find_all=True) or []:
@@ -58,15 +58,15 @@ def _apply_names(devices: list[Device]) -> None:
             dev.name = mapping[(dev.vid, dev.pid)]
 
 
-def get_devices() -> list[Device]:
+def get_devices() -> list[device_registry.Device]:
     """Gets the connected `Device`s."""
     ttys = _get_ttys()
     _apply_names(ttys)
     return ttys
 
 
-def get_device_name() -> str | None:
-    """Prompts the user via terminal for a device name."""
+def get_device_target() -> str | None:
+    """Prompts the user via terminal for a device target name."""
     try:
         raw = input("Enter Device Name: ").strip()
     except KeyboardInterrupt, EOFError:
@@ -77,23 +77,39 @@ def get_device_name() -> str | None:
 
 
 def main():
-    devices = get_devices()
-    actions = [f'{dev.vid:04X}:{dev.pid:04X} "{dev.name}" ({dev.tty})' for dev in devices]
-    actions.append("── Existing Devices ──")
-    existing_index = len(devices)
-    # TODO: Replace with real device lookup and bisection with scanned devices.
-    actions.append("test dev")
-
-    def get_status(selected: str) -> str:
-        for i, entry in enumerate(actions):
-            if selected != entry:
-                continue
-            if i > existing_index:
-                return "[Enter] Remove Device   [Esc] quit"
-            return "[Enter] Add Device      [Esc] quit"
-        raise ValueError(f"Could not find selected item: '{selected}'")
-
     while True:
+        all_devices = get_devices()
+        configured = device_registry.get_devices()
+        unconfigured = []
+
+        for dev in all_devices:
+            if not configured:
+                unconfigured.append(dev)
+                continue
+            for other in configured:
+                if dev.pid == other.pid and dev.vid == other.vid:
+                    continue
+                unconfigured.append(dev)
+
+        actions = [f'{dev.vid:04X}:{dev.pid:04X} "{dev.name}" ({dev.tty})' for dev in unconfigured]
+        actions.append("── Existing Devices ──")
+        existing_index = len(unconfigured)
+        actions.extend(
+            [
+                f'{dev.target}: {dev.vid:04X}:{dev.pid:04X} "{dev.name}" ({dev.tty})'
+                for dev in configured
+            ]
+        )
+
+        def get_status(selected: str) -> str:
+            for i, entry in enumerate(actions):
+                if selected != entry:
+                    continue
+                if i > existing_index:
+                    return "[Enter] Remove Device   [Esc] quit"
+                return "[Enter] Add Device      [Esc] quit"
+            raise ValueError(f"Could not find selected item: '{selected}'")
+
         menu = simple_term_menu.TerminalMenu(
             actions,
             title="Embedded Device Manager",
@@ -107,19 +123,12 @@ def main():
         if not isinstance(index, int):
             break
 
-        # TODO: Replace with deletion script
         if index > existing_index:
-            print(f"delete: {actions[index]}")
-            break
-
-        name = get_device_name()
-        if name is None:
-            break
-
-        # TODO: replace with addition script.
-        print(name)
-        print(actions[index])
-        break
+            device_registry.remove_device(configured[index - existing_index - 1])
+        else:
+            device = unconfigured[index]
+            device.target = get_device_target()
+            device_registry.store_device(device)
 
 
 if __name__ == "__main__":
