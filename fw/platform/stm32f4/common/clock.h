@@ -48,6 +48,13 @@ enum class ApbDiv : uint8_t {
   k16 = 16,
 };
 
+// The possible voltage scales for the voltage regulator.
+enum class VoltageScale : uint8_t {
+  k1,
+  k2,
+  k3,
+};
+
 // The configuration for the STM32F4 PLL.
 struct PllConfig {
   // Input division. f_oscillator / m must be 1MHz - 2MHz, 2MHz limits jitter.
@@ -68,6 +75,7 @@ struct ClockConfig {
   AhbDiv ahb = AhbDiv::k1;
   ApbDiv apb1 = ApbDiv::k1;
   ApbDiv apb2 = ApbDiv::k1;
+  VoltageScale scale = VoltageScale::k1;
 };
 
 // Configures the clocks for the STM32F4. Returns false if the oscillator or the
@@ -81,6 +89,7 @@ struct ClockConfig {
 //                                               -> /APB2 (APB2 Peripherals)
 // Function does not validate resulting clock frequencies. These must be checked
 // against the data sheet.
+// TODO: Add per-target validation for all frequencies, and voltage scales.
 [[nodiscard]] bool ConfigureClocks(const ClockConfig& valid_config);
 
 }  // namespace fw::platform

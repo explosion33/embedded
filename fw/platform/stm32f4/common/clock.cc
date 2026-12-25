@@ -139,6 +139,19 @@ constexpr uint32_t GetLLQDiv(const PllConfig& config) {
   return config.q << 24;
 }
 
+// Gets the LL encoding of the voltage regulator scale.
+constexpr uint32_t GetLLVoltageScale(const VoltageScale& scale) {
+  switch (scale) {
+    case VoltageScale::k1:
+      return LL_PWR_REGU_VOLTAGE_SCALE1;
+    case VoltageScale::k2:
+      return LL_PWR_REGU_VOLTAGE_SCALE2;
+    case VoltageScale::k3:
+      return LL_PWR_REGU_VOLTAGE_SCALE3;
+  }
+  __builtin_unreachable();
+}
+
 // Static flag to signal if the clock tree has been configured.
 static bool clocks_configured = false;
 
@@ -147,11 +160,8 @@ static bool clocks_configured = false;
 bool ConfigureClocks(const ClockConfig& config) {
   CHECK(!clocks_configured);
 
-  // Run the core regulator at its highest output so any valid SYSCLK is
-  // supported. This may only be changed while the PLL is off, and takes
-  // effect once it is on.
   LL_APB1_GRP1_EnableClock(LL_APB1_GRP1_PERIPH_PWR);
-  LL_PWR_SetRegulVoltageScaling(LL_PWR_REGU_VOLTAGE_SCALE1);
+  LL_PWR_SetRegulVoltageScaling(GetLLVoltageScale(config.scale));
 
   // Start the HSE if it is the source, and wait for it to stabilize. The HSI
   // is already running out of reset.
