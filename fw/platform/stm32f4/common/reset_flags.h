@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cstddef>
 namespace fw::platform {
 
 // Manages access to the STM32F4's reset flags.
