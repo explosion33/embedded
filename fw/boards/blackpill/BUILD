@@ -36,6 +36,7 @@ cc_library(
     deps = [
         "//fw/platform/stm32f4/common:uart",
         "//fw/platform/stm32f4/f411",
+        ":board_config",
     ],
 )
 
