@@ -4,6 +4,7 @@
 
 #include <cstdint>
 #include <optional>
+#include <utility>
 
 namespace fw::platform {
 
@@ -77,6 +78,46 @@ struct ClockConfig {
   ApbDiv apb2 = ApbDiv::k1;
   VoltageScale scale = VoltageScale::k1;
 };
+
+// Defines the STM32F4 clock frequencies at each stage in the clock tree, in Hz.
+struct ClockFrequencies {
+  size_t oscillator;
+  size_t vco_in;
+  size_t vco_out;
+  size_t pll_out;
+  size_t pll_48;
+  size_t hclk;
+  size_t apb1;
+  size_t apb2;
+};
+
+// Gets the frequency at each step of the clock tree for the provided config.
+constexpr ClockFrequencies GetClockFrequencies(const ClockConfig& config) {
+  ClockFrequencies out;
+  out.oscillator =
+      config.oscillator == Oscillator::kHsi ? 16'000'000 : HSE_VALUE;
+
+  // With the PLL disabled, all frequencies default to the oscilator frequency.
+  // Except for the 48Mhz domain which is 0Mhz.
+  out.vco_in = out.oscillator;
+  out.vco_out = out.oscillator;
+  out.pll_out = out.oscillator;
+  out.pll_48 = 0;
+
+  if (config.pll.has_value()) {
+    const PllConfig& pll = config.pll.value();
+    out.vco_in = out.oscillator / pll.m;
+    out.vco_out = out.oscillator * pll.n / pll.m;
+    out.pll_out = out.vco_out / std::to_underlying(pll.p);
+    out.pll_48 = out.vco_out / pll.q;
+  }
+
+  out.hclk = out.pll_out / std::to_underlying(config.ahb);
+  out.apb1 = out.hclk / std::to_underlying(config.apb1);
+  out.apb2 = out.hclk / std::to_underlying(config.apb2);
+
+  return out;
+}
 
 // Configures the clocks for the STM32F4. Returns false if the oscillator or the
 // PLL does not start in time, in which case the clock configuration defaults to
