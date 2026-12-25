@@ -21,6 +21,7 @@ py_binary(
     visibility = ["//visibility:public"],
     deps = [
         "@pypi//click",
+        "@pypi//simple_term_menu",
         "@pypi//pyusb",
         "@rules_python//python/runfiles",
     ],
