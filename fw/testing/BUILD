@@ -59,6 +59,7 @@ py_binary(
     main = "run_test.py",
     visibility = ["//visibility:public"],
     deps = [
+        "//fw/tools:devices",
         "//fw/tools:flash",
         "@pypi//click",
         "@pypi//pyserial",

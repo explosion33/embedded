@@ -2,9 +2,6 @@ load("@rules_python//python:py_test.bzl", "py_test")
 load("//fw/boards:boards.bzl", "get_board")
 load("//fw/platform/bazel:firmware.bzl", "cc_fw_app")
 
-# TODO: For multiple probes on the same host we need to provide a way to
-# provide the correct uid. This probably involves some always on probe
-# manager with per-host persistant target -> uid storage.
 def cc_fw_test(
         name,
         board,
@@ -19,7 +16,8 @@ def cc_fw_test(
       board: The board package to build for, defined in //fw/boards/. The board
         package must provide a `:platform` to compile for, startup code, and
         linker script. It must also be listed in //fw/boards:boards.bzl, which
-        names the target the test is flashed to.
+        names the target the test is flashed to. The test runs on a connected
+        device registered as this board, see //fw/tools:devices.
       srcs: C/C++/assembly sources.
       **kwargs: Args passed through to the underyling binary.
       deps: cc_library/binary dependencies for this app.
@@ -52,6 +50,7 @@ def cc_fw_test(
             str(negative),
         ],
         deps = [
+            "//fw/tools:devices",
             "//fw/tools:flash",
             "@pypi//click",
             "@pypi//pyserial",
