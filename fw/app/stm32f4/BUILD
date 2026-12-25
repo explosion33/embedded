@@ -28,8 +28,23 @@ cc_library(
         "//fw/os:time",
         "//fw/platform/stm32f4/common:freertos",
         "//fw/platform/stm32f4/common:watchdog",
+        "//fw/platform/stm32f4/common:reset_flags",
         "//fw/testing:test",
+        "//fw/os:thread",
         "//lib:test_status_helpers",
+    ],
+    alwayslink = True,
+)
+
+cc_library(
+    name = "watchdog_demo_lib",
+    srcs = ["watchdog_demo.cc"],
+    deps = [
+        "//fw/os:time",
+        "//fw/platform/stm32f4/common:freertos",
+        "//fw/platform/stm32f4/common:watchdog",
+        "//fw/platform/stm32f4/common:reset_flags",
+        "//fw/log",
     ],
     alwayslink = True,
 )

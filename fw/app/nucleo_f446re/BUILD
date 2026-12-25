@@ -13,6 +13,14 @@ cc_fw_app(
     ],
 )
 
+cc_fw_app(
+    name = "watchdog_demo",
+    board = "//fw/boards/nucleo_f446re",
+    deps = [
+        "//fw/app/stm32f4:watchdog_demo_lib",
+    ],
+)
+
 cc_fw_test(
     name = "peripheral_test",
     board = "//fw/boards/nucleo_f446re",
