@@ -232,7 +232,6 @@ cc_library(
     hdrs = ["watchdog.h"],
     implementation_deps = [
         ":ll",
-        ":ll_helpers",
         "//fw/log:check",
         "//fw/os:time",
     ],
@@ -241,6 +240,17 @@ cc_library(
     deps = [
         "//fw/platform/common:watchdog_interface",
     ],
+)
+
+cc_library(
+    name = "reset_flags",
+    srcs = ["reset_flags.cc"],
+    hdrs = ["reset_flags.h"],
+    implementation_deps = [
+        ":ll",
+    ],
+    target_compatible_with = TARGET_COMPATIBLE_WITH,
+    visibility = ["//visibility:public"],
 )
 
 cc_library(
