@@ -111,8 +111,9 @@ def main():
         )
         menu._view._skip_indices.append(existing_index)
 
+        # `show` returns a tuple for multi-select menus, which this is not.
         index = menu.show()
-        if index is None:
+        if not isinstance(index, int):
             break
 
         # TODO: Replace with deletion script
