@@ -46,7 +46,9 @@ def _get_ttys() -> list[Device]:
 def _apply_names(devices: list[Device]) -> None:
     """Applies manufacturer / product names to devices if available."""
     mapping: dict[tuple[int, int], str] = {}
-    for dev in usb.core.find(find_all=True):
+    for dev in usb.core.find(find_all=True) or []:
+        if not isinstance(dev, usb.core.Device):
+            continue
         try:
             man = dev.manufacturer
         except ValueError:
@@ -57,7 +59,7 @@ def _apply_names(devices: list[Device]) -> None:
         except ValueError:
             continue
 
-        mapping[(dev.idVendor, dev.idProduct)] = f"{man} {product}"
+        mapping[(dev.idVendor, dev.idProduct)] = f"{man} {product}"  # pyright: ignore[reportAttributeAccessIssue]
 
     for dev in devices:
         if (dev.vid, dev.pid) in mapping:
