@@ -32,6 +32,15 @@ cc_fw_test(
 )
 
 cc_fw_test(
+    name = "watchdog_test",
+    board = "//fw/boards/nucleo_f446re",
+    target = "stm32f446re",
+    deps = [
+        "//fw/app/stm32f4:watchdog_test_lib",
+    ],
+)
+
+cc_fw_test(
     name = "pass_test",
     board = "//fw/boards/nucleo_f446re",
     target = "stm32f446re",
