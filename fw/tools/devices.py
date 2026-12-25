@@ -109,7 +109,7 @@ def main():
             status_bar=get_status,
             clear_screen=True,
         )
-        menu._view._skip_indices = tuple(sorted(set(menu._skip_indices) | {existing_index}))
+        menu._view._skip_indices.append(existing_index)
 
         index = menu.show()
         if index is None:
