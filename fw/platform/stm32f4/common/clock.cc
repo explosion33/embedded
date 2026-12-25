@@ -178,10 +178,6 @@ bool ConfigureClocks(const ClockConfig& config) {
     }
   }
 
-  const uint64_t oscillator_hz =
-      config.oscillator == Oscillator::kHsi ? 16'000'000 : HSE_VALUE;
-  uint64_t sysclk_hz = oscillator_hz;
-
   if (config.pll.has_value()) {
     const PllConfig& pll = config.pll.value();
     ValidatePllConfig(pll);
@@ -189,9 +185,6 @@ bool ConfigureClocks(const ClockConfig& config) {
     const auto source = GetLLPllSource(config.oscillator);
     const auto m = GetLLPllMDiv(pll);
     const auto n = pll.n;
-
-    const uint64_t vco_hz = oscillator_hz * n / pll.m;
-    sysclk_hz = vco_hz / static_cast<uint32_t>(pll.p);
 
     // Configure the SYSCLOCK and 48MHZ domains.
     // TODO: Configure Auxilillary domain.
@@ -213,8 +206,8 @@ bool ConfigureClocks(const ClockConfig& config) {
   // across the STM32F4 family.
   // https://www.st.com/resource/en/reference_manual/rm0390-stm32f446xx-advanced-armbased-32bit-mcus-stmicroelectronics.pdf
   constexpr size_t kStepHz = 30'000'000;
-  const uint32_t hclk_hz = sysclk_hz / static_cast<uint32_t>(config.ahb);
-  const uint32_t wait_states = (hclk_hz - 1) / kStepHz;
+  const ClockFrequencies frequencies = GetClockFrequencies(config);
+  const uint32_t wait_states = (frequencies.hclk - 1) / kStepHz;
   LL_FLASH_SetLatency(wait_states);
   LL_FLASH_EnablePrefetch();
   LL_FLASH_EnableInstCache();

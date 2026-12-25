@@ -32,8 +32,10 @@ cc_library(
     implementation_deps = [
         "//fw/platform/stm32f4/common:clock",
         "//fw/platform/stm32f4/common:power",
+        "//fw/platform/stm32f4/f446:clock",
     ],
     deps = [
+        ":board_config",
         "//fw/platform/stm32f4/common:uart",
         "//fw/platform/stm32f4/f446",
     ],

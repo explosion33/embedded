@@ -4,6 +4,7 @@
 #include "fw/platform/stm32f4/common/pin_map.h"
 #include "fw/platform/stm32f4/common/power.h"
 #include "fw/platform/stm32f4/common/uart.h"
+#include "fw/platform/stm32f4/f446/clock.h"
 
 namespace fw::board {
 
@@ -34,6 +35,7 @@ constexpr platform::ClockConfig kClockConfig{
     .apb2 = platform::ApbDiv::k1,
     .scale = platform::VoltageScale::k3,
 };
+static_assert(platform::ValidateClockConfig(kClockConfig));
 
 }  // namespace
 

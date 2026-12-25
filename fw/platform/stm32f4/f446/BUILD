@@ -38,3 +38,9 @@ pin_map_from_stm32_data(
     json_file = ":stm32f446re_chip_json",
     namespace = "fw::platform::pins",
 )
+
+cc_library(
+    name = "clock",
+    hdrs = ["clock.h"],
+    deps = ["//fw/platform/stm32f4/common:clock"],
+)
