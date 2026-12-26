@@ -47,7 +47,7 @@ def main(board: str | None, tty: str | None, baud: int):
         except ValueError as e:
             raise click.ClickException(str(e)) from e
 
-    with serial.Serial(tty, baud, timeout=1) as console:
+    with serial.Serial(tty, baud, timeout=1, exclusive=True) as console:
         print(f"Connected to {tty} at {baud} baud. Press Ctrl-C to exit.")
         run(console)
 
