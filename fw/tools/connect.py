@@ -10,9 +10,6 @@ from fw.tools import device_registry, devices, flash
 
 
 def _wait_for_board(board: str, baud: int) -> tuple[device_registry.Device, serial.Serial]:
-    # TODO: replace with a `find_devices` call and check locks on all available boards.
-    device, tty = devices.find_device(board)
-
     ran = False
 
     def once(ran=ran):
@@ -22,6 +19,9 @@ def _wait_for_board(board: str, baud: int) -> tuple[device_registry.Device, seri
         print(f"Waiting for board f{board} to become available.")
 
     while True:
+        # TODO: replace with a `find_devices` call and check locks on all available boards.
+        device, tty = devices.find_device(board)
+
         try:
             out = (device, serial.Serial(tty, baud, timeout=1, exclusive=True))
             print(f"Using board '{board}': {device.serial} ({tty})")
