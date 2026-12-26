@@ -7,6 +7,12 @@ on:
     branches: [ master ]
   workflow_dispatch:
 
+# A new run for a pull request cancels that pull request's older runs, so stale commits
+# don't hold up the queue. Runs on master are never cancelled.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   build:
     uses: ./.github/workflows/bazel_action_template.yaml
