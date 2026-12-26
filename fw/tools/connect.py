@@ -22,7 +22,7 @@ def flash_and_connect(binary_path: pathlib.Path, board: str, target: str) -> ser
     device, tty = devices.find_device(board)
     print(f"Using board '{board}': {device.serial} ({tty})")
 
-    console = serial.Serial(tty, _CONSOLE_BAUD, timeout=1)
+    console = serial.Serial(tty, _CONSOLE_BAUD, timeout=1, exclusive=True)
     try:
         # The binary previously on the target may still be running (and printing) until
         # the flasher halts it. Drop anything it sent once the target is halted, so only
