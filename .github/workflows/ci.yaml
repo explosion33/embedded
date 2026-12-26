@@ -18,6 +18,19 @@ jobs:
     with:
       action: "test"
       target: '//...'
+  hardware-tests:
+    # Runs on the ArmstrongLabs server so we want to skip external execution.
+    # This is a second layer sanity check since this is also guarded in the repo settings.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    uses: ./.github/workflows/bazel_action_template.yaml
+    with:
+      action: "test"
+      query: 'tests(//fw/app/nucleo_f446re/...)'
+      # The tests arbitrate between 1 board so we want to limit parallel execution to prevent timeouts.
+      # Set to 1 since we currently have 1 board, increase this as we get more boards.
+      flags: "--local_test_jobs=1"
+      runs_on: '["self-hosted", "STM32"]'
+      github_cache: false
   lint:
     uses: ./.github/workflows/bazel_action_template.yaml
     with:
