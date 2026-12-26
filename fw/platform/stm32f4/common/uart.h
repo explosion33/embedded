@@ -15,6 +15,10 @@ namespace fw::platform {
 // TODO: Expose more uart construction and runtime configuration as needed.
 class Uart : public UartInterface {
  public:
+  enum class Error : uint8_t {
+    kOverrun,
+  };
+
   // Configuration for one uart peripheral.
   struct Config {
     pins::Uart uart;
@@ -34,12 +38,14 @@ class Uart : public UartInterface {
         reinterpret_cast<const uint8_t*>(data.data()), data.size()));
   }
 
+  lib::Status Read(std::span<uint8_t> data) override;
+
  private:
   // Type erased usart handle.
   void* handle_;
 
   // The configuration for this Uart instance.
-  const Config& config_;
+  Config config_;
 
   // The pin lock for this UARTs pins.
   PinLock<pins::Pin>::Lock lock_;
