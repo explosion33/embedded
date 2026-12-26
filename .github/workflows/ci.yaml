@@ -18,7 +18,7 @@ jobs:
     with:
       action: "test"
       target: '//...'
-  hardware-tests:
+  nuucleof446re-tests:
     # Runs on the ArmstrongLabs server so we want to skip external execution.
     # This is a second layer sanity check since this is also guarded in the repo settings.
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
