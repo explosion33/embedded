@@ -1,6 +1,7 @@
 import dataclasses
 import pathlib
 
+import simple_term_menu
 import usb.core
 
 
@@ -73,5 +74,62 @@ def get_devices() -> list[Device]:
     return ttys
 
 
+def get_device_name() -> str | None:
+    """Prompts the user via terminal for a device name."""
+    try:
+        raw = input("Enter Device Name: ").strip()
+    except KeyboardInterrupt, EOFError:
+        return None
+    if not raw:
+        return None
+    return raw
+
+
+def main():
+    devices = get_devices()
+    actions = [f'{dev.vid:04X}:{dev.pid:04X} "{dev.name}" ({dev.tty})' for dev in devices]
+    actions.append("── Existing Devices ──")
+    existing_index = len(devices)
+    # TODO: Replace with real device lookup and bisection with scanned devices.
+    actions.append("test dev")
+
+    def get_status(selected: str) -> str:
+        for i, entry in enumerate(actions):
+            if selected != entry:
+                continue
+            if i > existing_index:
+                return "[Enter] Remove Device   [Esc] quit"
+            return "[Enter] Add Device      [Esc] quit"
+        raise ValueError(f"Could not find selected item: '{selected}'")
+
+    while True:
+        menu = simple_term_menu.TerminalMenu(
+            actions,
+            title="Embedded Device Manager",
+            status_bar=get_status,
+            clear_screen=True,
+        )
+        menu._view._skip_indices.append(existing_index)
+
+        # `show` returns a tuple for multi-select menus, which this is not.
+        index = menu.show()
+        if not isinstance(index, int):
+            break
+
+        # TODO: Replace with deletion script
+        if index > existing_index:
+            print(f"delete: {actions[index]}")
+            break
+
+        name = get_device_name()
+        if name is None:
+            break
+
+        # TODO: replace with addition script.
+        print(name)
+        print(actions[index])
+        break
+
+
 if __name__ == "__main__":
-    print(get_devices())
+    main()
