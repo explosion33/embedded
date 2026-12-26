@@ -42,7 +42,7 @@ bazel run //fw/tools:devices
 
 Compiled firmware can be flashed to a connected board via a debug probe (i.e. STLINK / NUCLEO) using the following tool:
 ```
-bazel run //fw/tools:flash -- /absolute/path/to/app.bin --target=<target>
+bazel run //fw/tools:flash -- /absolute/path/to/app.bin --target=<target> --flash_address=<address>
 ```
 
 This will auto discover and select the first compatible device found that supports `<target>`. The target is a family prefix search, i.e. given the following device the following targets will match on it:

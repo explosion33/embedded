@@ -24,6 +24,7 @@ def cc_fw_test(
       negative: If true, a test failure reports as Test Passed.
     """
     board_name = native.package_relative_label(board).name
+    board_info = get_board(board_name)
 
     image = name + "_image"
     cc_fw_app(name = image, board = board, srcs = srcs, deps = deps)
@@ -45,7 +46,11 @@ def cc_fw_test(
             "--board",
             board_name,
             "--target",
-            get_board(board_name).target,
+            board_info.target,
+            "--flash_address",
+            str(board_info.flash_address),
+            "--baud",
+            str(board_info.console_baud),
             "--negative",
             str(negative),
         ],

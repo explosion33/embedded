@@ -1,4 +1,5 @@
 load("@rules_cc//cc:cc_library.bzl", "cc_library")
+load(":board.bzl", "BOARD")
 
 package(default_visibility = ["//visibility:public"])
 
@@ -42,7 +43,10 @@ cc_library(
 
 cc_library(
     name = "board_config",
-    defines = ["HSE_VALUE=25000000U"],
+    defines = [
+        "HSE_VALUE=%dU" % BOARD.hse_hz,
+        "BOARD_CONSOLE_BAUD=%d" % BOARD.console_baud,
+    ],
 )
 
 cc_library(
