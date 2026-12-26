@@ -1,10 +1,38 @@
 """Connects to the device registered as a board."""
 
+import errno
 import pathlib
+import time
 
 import serial
 
-from fw.tools import devices, flash
+from fw.tools import device_registry, devices, flash
+
+
+def _wait_for_board(board: str, baud: int) -> tuple[device_registry.Device, serial.Serial]:
+    # TODO: replace with a `find_devices` call and check locks on all available boards.
+    device, tty = devices.find_device(board)
+
+    ran = False
+
+    def once(ran=ran):
+        if ran:
+            return
+        ran = True
+        print(f"Waiting for board f{board} to become available.")
+
+    while True:
+        try:
+            out = (device, serial.Serial(tty, baud, timeout=1, exclusive=True))
+            print(f"Using board '{board}': {device.serial} ({tty})")
+            return out
+        except serial.SerialException as exc:
+            if exc.errno in (errno.EAGAIN, errno.EWOULDBLOCK):
+                # Port is already held by another exclusive flock() holder
+                once()
+                time.sleep(0.1)
+                continue
+            raise
 
 
 def flash_and_connect(
@@ -18,10 +46,8 @@ def flash_and_connect(
     Returns:
         The device's open console. The caller is responsible for closing it.
     """
-    device, tty = devices.find_device(board)
-    print(f"Using board '{board}': {device.serial} ({tty})")
 
-    console = serial.Serial(tty, baud, timeout=1, exclusive=True)
+    device, console = _wait_for_board(board, baud)
     try:
         # The binary previously on the target may still be running (and printing) until
         # the flasher halts it. Drop anything it sent once the target is halted, so only

@@ -60,7 +60,6 @@ def cc_fw_test(
             "@pypi//click",
             "@rules_python//python/runfiles",
         ],
-        # Only one test can own the board and serial port at a time.
-        tags = ["exclusive", "manual"],
+        tags = ["manual"],
         **kwargs
     )
