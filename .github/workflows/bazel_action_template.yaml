@@ -8,9 +8,20 @@ on:
         type: string
         description: "The bazel action to execute (run, test, build)"
       target:
-        required: true
+        required: false
         type: string
-        description: "The bazel target string this test invokes (e.g. :target)"
+        description: "The bazel target string this test invokes (e.g. :target). Required unless query is set."
+        default: ""
+      query:
+        required: false
+        type: string
+        description: "A bazel query whose results are used as the targets, instead of target."
+        default: ""
+      flags:
+        required: false
+        type: string
+        description: "Optional bazel flags to pass to the action (e.g. --local_test_jobs=1)"
+        default: ""
       args:
         required: false
         type: string
@@ -21,10 +32,20 @@ on:
         type: boolean
         description: "Create the uv managed .venv before running, for targets that need it."
         default: false
+      runs_on:
+        required: false
+        type: string
+        description: "The runner to use, as JSON: a label string or an array of labels."
+        default: '"ubuntu-26.04"'
+      github_cache:
+        required: false
+        type: boolean
+        description: "Store bazel's caches in GitHub. Disable on self-hosted runners, whose local caches persist."
+        default: true
 
 jobs:
   run-tests:
-    runs-on: ubuntu-26.04
+    runs-on: ${{ fromJSON(inputs.runs_on) }}
     steps:
       - name: Checkout Code
         uses: actions/checkout@v4
@@ -45,10 +66,22 @@ jobs:
       - name: Set up Bazel
         uses: bazel-contrib/setup-bazel@0.19.0
         with:
-          bazelisk-cache: true
+          bazelisk-cache: ${{ inputs.github_cache }}
           # Scoping the disk cache by the test target helps prevent cache conflicts
-          disk-cache: ${{ github.workflow }}-${{ inputs.target }}
-          repository-cache: true
+          disk-cache: ${{ inputs.github_cache && format('{0}-{1}', github.workflow, inputs.target) || 'false' }}
+          repository-cache: ${{ inputs.github_cache }}
 
       - name: Perform Bazel Action
-        run: bazel ${{ inputs.action }} -c opt ${{ inputs.target }} --test_output=errors -- ${{ inputs.args }}
+        env:
+          TARGET: ${{ inputs.target }}
+          QUERY: ${{ inputs.query }}
+        run: |
+          targets="$TARGET"
+          if [ -n "$QUERY" ]; then
+            targets=$(bazel query "$QUERY")
+          fi
+          if [ -z "$targets" ]; then
+            echo "No targets to ${{ inputs.action }}." >&2
+            exit 1
+          fi
+          bazel ${{ inputs.action }} -c opt ${{ inputs.flags }} $targets --test_output=errors -- ${{ inputs.args }}
