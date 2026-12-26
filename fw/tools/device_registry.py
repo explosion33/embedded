@@ -16,7 +16,7 @@ class Device:
 
 # Resolved so that the registry lands in the source tree rather than in a bazel runfiles
 # directory, which is discarded between builds.
-_STORAGE_PATH = pathlib.Path(__file__).resolve().parent / "device_registry.txt"
+_STORAGE_PATH = pathlib.Path("/project/device_registry.txt").resolve()
 
 
 def _write_devices(devices: list[Device]) -> None:
