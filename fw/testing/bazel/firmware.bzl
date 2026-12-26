@@ -50,10 +50,9 @@ def cc_fw_test(
             str(negative),
         ],
         deps = [
-            "//fw/tools:devices",
-            "//fw/tools:flash",
+            "//fw/tools:color",
+            "//fw/tools:connect",
             "@pypi//click",
-            "@pypi//pyserial",
             "@rules_python//python/runfiles",
         ],
         # Only one test can own the board and serial port at a time.

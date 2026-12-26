@@ -2,6 +2,7 @@ load("@rules_cc//cc:action_names.bzl", "ACTION_NAMES")
 load("@rules_cc//cc:cc_binary.bzl", "cc_binary")
 load("@rules_cc//cc:find_cc_toolchain.bzl", "find_cc_toolchain", "use_cc_toolchain")
 load("@rules_cc//cc/common:cc_common.bzl", "cc_common")
+load("//fw/boards:boards.bzl", "get_board")
 
 def _objcopy_binary_impl(ctx):
     cc_toolchain = find_cc_toolchain(ctx)
@@ -61,20 +62,62 @@ _platform_transition = transition(
     outputs = ["//command_line_option:platforms"],
 )
 
+# Runs the app's runner from the image's own runfiles, so the runner finds the image.
+_RUN_SCRIPT = """#!/usr/bin/env bash
+set -euo pipefail
+
+if [[ -z "${{RUNFILES_DIR:-}}" ]]; then
+    RUNFILES_DIR="$0.runfiles"
+fi
+if [[ ! -d "$RUNFILES_DIR" ]]; then
+    echo "Could not find runfiles at '$RUNFILES_DIR'." >&2
+    exit 1
+fi
+export RUNFILES_DIR
+
+exec "$RUNFILES_DIR/{runner}" \\
+    --binary_rlocation "{binary}" \\
+    --board "{board}" \\
+    --target "{target}" \\
+    "$@"
+"""
+
 def _fw_image_impl(ctx):
     outs = {}
     for src in ctx.files.srcs:
         out = ctx.actions.declare_file(ctx.label.name + "/" + src.basename)
         ctx.actions.symlink(output = out, target_file = src)
         outs[out.extension] = out
+
+    if "bin" not in outs:
+        fail("%s has no .bin in `srcs` to run." % ctx.label)
+
+    run_script = ctx.actions.declare_file(ctx.label.name + ".run.sh")
+    ctx.actions.write(
+        output = run_script,
+        content = _RUN_SCRIPT.format(
+            runner = ctx.workspace_name + "/" + ctx.executable._runner.short_path,
+            binary = ctx.workspace_name + "/" + outs["bin"].short_path,
+            board = ctx.attr.board,
+            target = ctx.attr.flash_target,
+        ),
+        is_executable = True,
+    )
+    runfiles = ctx.runfiles(files = [outs["bin"]]).merge(ctx.attr._runner[DefaultInfo].default_runfiles)
+
     return [
-        DefaultInfo(files = depset(outs.values())),
+        DefaultInfo(
+            files = depset(outs.values()),
+            executable = run_script,
+            runfiles = runfiles,
+        ),
         OutputGroupInfo(**{ext: depset([f]) for ext, f in outs.items()}),
     ]
 
 _fw_image = rule(
     implementation = _fw_image_impl,
-    doc = "Builds source files for its labeled platform",
+    doc = "Builds source files for its labeled platform. Running it flashes the .bin to a " +
+          "connected device registered as `board` and prints the device's console output.",
     attrs = {
         "srcs": attr.label_list(
             cfg = _platform_transition,
@@ -85,7 +128,21 @@ _fw_image = rule(
             mandatory = True,
             doc = "The platform to build `srcs` for.",
         ),
+        "board": attr.string(
+            mandatory = True,
+            doc = "The name of the board, used to find a registered device to run on.",
+        ),
+        "flash_target": attr.string(
+            mandatory = True,
+            doc = "The part name the flasher programs.",
+        ),
+        "_runner": attr.label(
+            default = "//fw/tools:run_app",
+            executable = True,
+            cfg = "target",
+        ),
     },
+    executable = True,
 )
 
 def cc_fw_app(
@@ -97,17 +154,21 @@ def cc_fw_app(
         **kwargs):
     """Builds a flashable firmware image. Produces .bin .elf and .map files.
 
+    Running the app flashes it to a connected device registered as its board, see
+    //fw/tools:devices, and prints the device's console output.
+
     Args:
       name: Name of the firmware image.
       board: The board package to build for, defined in //fw/boards/. The board
         package must provide a `:platform` to compile for, startup code, and
-        linker script.
+        linker script. It must also be listed in //fw/boards:boards.bzl.
       srcs: C/C++/assembly sources.
       deps: cc_library/binary dependencies for this app.
       target_compatible_with: Platforms the .elf and .bin can be built for.
       **kwargs: Args passed through to the underyling binary.
     """
     board_label = native.package_relative_label(board)
+    board_info = get_board(board_label.name)
     runtime = board_label.same_package_label("runtime")
     elf_name = name + ".elf"
 
@@ -141,4 +202,6 @@ def cc_fw_app(
             ":" + name + ".map",
         ],
         platform = board_label.same_package_label("platform"),
+        board = board_label.name,
+        flash_target = board_info.target,
     )
