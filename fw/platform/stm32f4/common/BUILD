@@ -95,6 +95,7 @@ cc_library(
         ":pin_map",
         "//fw/log:check",
         "//fw/platform/common:pin_lock",
+        "//fw/platform/common:uart_interface",
     ],
 )
 

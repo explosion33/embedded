@@ -5,6 +5,7 @@
 
 #include "fw/log/check.h"
 #include "fw/platform/stm32f4/common/ll_helpers.h"
+#include "lib/status.h"
 #include "stm32f4xx_ll_bus.h"
 #include "stm32f4xx_ll_gpio.h"
 #include "stm32f4xx_ll_usart.h"
@@ -58,8 +59,8 @@ Uart::~Uart() {
   internal::ResetPin(config_.tx);
 }
 
-void Uart::Write(const uint8_t* data, size_t size) {
-  for (size_t i = 0; i < size; ++i) {
+lib::Status Uart::Write(std::span<const uint8_t> data) {
+  for (size_t i = 0; i < data.size(); ++i) {
     // TXE goes high once the data register has been copied into the shift
     // register, so this is the point at which the next byte may be written.
     while (!LL_USART_IsActiveFlag_TXE(static_cast<USART_TypeDef*>(handle_))) {
@@ -71,14 +72,8 @@ void Uart::Write(const uint8_t* data, size_t size) {
   // that resets or sleeps immediately after Write would truncate the output.
   while (!LL_USART_IsActiveFlag_TC(static_cast<USART_TypeDef*>(handle_))) {
   }
-}
 
-void Uart::Write(const char* text) {
-  size_t size = 0;
-  while (text[size] != '\0') {
-    ++size;
-  }
-  Write(reinterpret_cast<const uint8_t*>(text), size);
+  return lib::OkStatus();
 }
 
 }  // namespace fw::platform
