@@ -1,4 +1,5 @@
 load("@rules_python//python:py_binary.bzl", "py_binary")
+load("@rules_python//python:py_library.bzl", "py_library")
 load("@rules_python//python:py_test.bzl", "py_test")
 
 py_binary(
@@ -20,9 +21,22 @@ py_binary(
     main = "devices.py",
     visibility = ["//visibility:public"],
     deps = [
+        ":device_registry",
         "@pypi//click",
         "@pypi//simple_term_menu",
         "@pypi//pyusb",
         "@rules_python//python/runfiles",
     ],
+)
+
+py_library(
+    name = "device_registry",
+    srcs = ["device_registry.py"],
+)
+
+py_test(
+    name = "device_registry_test",
+    srcs = ["device_registry_test.py"],
+    main = "device_registry_test.py",
+    deps = [":device_registry"],
 )
