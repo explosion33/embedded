@@ -13,7 +13,7 @@
 namespace fw::platform {
 
 Uart::Uart(const Config& config)
-    : lock_({config.tx, config.rx}), config_(config) {
+    : config_(config), lock_({config.tx, config.rx}) {
   USART_TypeDef* usart = internal::GetLLUsart(config.uart);
   handle_ = usart;
 
@@ -27,7 +27,13 @@ Uart::Uart(const Config& config)
   CHECK(maybe_af_rx.value() == maybe_af_tx.value());
 
   LL_AHB1_GRP1_EnableClock(internal::GetLLPortClock(port));
-  LL_APB1_GRP1_EnableClock(internal::GetLLUsartClock(config.uart));
+  // USART1 and USART6 are clocked from APB2, every other uart from APB1.
+  const uint8_t uart_index = static_cast<uint8_t>(config.uart);
+  if (uart_index == 1 || uart_index == 6) {
+    LL_APB2_GRP1_EnableClock(internal::GetLLUsartClock(config.uart));
+  } else {
+    LL_APB1_GRP1_EnableClock(internal::GetLLUsartClock(config.uart));
+  }
 
   LL_GPIO_InitTypeDef gpio_init = {
       .Pin = internal::GetLLPin(pins::GetPinIndex(config.rx)) |
@@ -71,6 +77,21 @@ lib::Status Uart::Write(std::span<const uint8_t> data) {
   // Wait for the final byte to leave the shift register. Without this a caller
   // that resets or sleeps immediately after Write would truncate the output.
   while (!LL_USART_IsActiveFlag_TC(static_cast<USART_TypeDef*>(handle_))) {
+  }
+
+  return lib::OkStatus();
+}
+
+lib::Status Uart::Read(std::span<uint8_t> data) {
+  USART_TypeDef* usart = static_cast<USART_TypeDef*>(handle_);
+  for (size_t i = 0; i < data.size(); i++) {
+    while (!LL_USART_IsActiveFlag_RXNE(usart)) {
+      if (LL_USART_IsActiveFlag_ORE(usart)) {
+        LL_USART_ClearFlag_ORE(usart);
+        return lib::Status(Error::kOverrun);
+      }
+    }
+    data[i] = LL_USART_ReceiveData8(usart);
   }
 
   return lib::OkStatus();

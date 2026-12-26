@@ -14,6 +14,7 @@
 #include "fw/platform/stm32f4/common/interrupts.h"
 #include "fw/platform/stm32f4/common/pin_map.h"
 #include "fw/platform/stm32f4/common/pwm.h"
+#include "fw/platform/stm32f4/common/uart.h"
 #include "fw/testing/test.h"
 #include "lib/test_status_helpers.h"
 
@@ -23,11 +24,13 @@
 // PA_4 is floating.
 // PB4 -> PB9
 // PA8 -> PB8
+// PA9 -> PA10
 namespace {
 
 using fw::platform::GpioInput;
 using fw::platform::GpioOutput;
 using fw::platform::Interrupts;
+using fw::platform::Uart;
 using fw::platform::pins::Pin;
 
 TEST(DigitalGpioLoopBack) {
@@ -383,6 +386,28 @@ TEST(PwmFrequency) {
     EXPECT_GE(freq_hz, frequency - expected_error)
         << freq_hz << " " << frequency;
   }
+}
+
+TEST(UartLoopback) {
+  constexpr std::array<uint8_t, 5> kMsg = {'h', 'e', 'l', 'l', 'o'};
+
+  Uart uart(Uart::Config{
+      .uart = fw::platform::pins::Uart::kUSART1,
+      .tx = Pin::kPA9,
+      .rx = Pin::kPA10,
+      .baud_rate = 9600,
+  });
+
+  fw::os::Thread t;
+
+  t.Start([&]() {
+    std::array<uint8_t, kMsg.size()> recv;
+    ASSERT_OK(uart.Read(recv));
+    EXPECT_EQ(recv, kMsg);
+  });
+
+  ASSERT_OK(uart.Write(kMsg));
+  t.Join();
 }
 
 }  // namespace
