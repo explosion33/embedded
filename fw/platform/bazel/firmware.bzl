@@ -79,6 +79,8 @@ exec "$RUNFILES_DIR/{runner}" \\
     --binary_rlocation "{binary}" \\
     --board "{board}" \\
     --target "{target}" \\
+    --flash_address "{flash_address}" \\
+    --baud "{baud}" \\
     "$@"
 """
 
@@ -100,6 +102,8 @@ def _fw_image_impl(ctx):
             binary = ctx.workspace_name + "/" + outs["bin"].short_path,
             board = ctx.attr.board,
             target = ctx.attr.flash_target,
+            flash_address = ctx.attr.flash_address,
+            baud = ctx.attr.console_baud,
         ),
         is_executable = True,
     )
@@ -131,6 +135,14 @@ _fw_image = rule(
         "board": attr.string(
             mandatory = True,
             doc = "The name of the board, used to find a registered device to run on.",
+        ),
+        "flash_address": attr.int(
+            mandatory = True,
+            doc = "The address the flasher writes the .bin to.",
+        ),
+        "console_baud": attr.int(
+            mandatory = True,
+            doc = "The baud rate of the board's console.",
         ),
         "flash_target": attr.string(
             mandatory = True,
@@ -204,4 +216,6 @@ def cc_fw_app(
         platform = board_label.same_package_label("platform"),
         board = board_label.name,
         flash_target = board_info.target,
+        flash_address = board_info.flash_address,
+        console_baud = board_info.console_baud,
     )

@@ -12,21 +12,6 @@ from python.runfiles import runfiles  # pyright: ignore[reportMissingImports]
 WORKING_DIRECTORY = pathlib.Path(os.environ.get("BUILD_WORKING_DIRECTORY", os.getcwd()))
 
 
-def get_default_base(target: str) -> int | None:
-    """
-    Returns the default starting address for common families. Or None if one
-    isn't recorded. i.e.:
-    get_default_base("STM32F446RE") -> 0x08000000
-    get_default_base("STM32F401CE") -> 0x08000000
-    """
-    known_bases = {"STM32F4": 0x08000000}
-
-    for prefix, base in known_bases.items():
-        if target.upper().startswith(prefix):
-            return base
-    return None
-
-
 @dataclasses.dataclass
 class ProbeInfo:
     uid: str
@@ -141,6 +126,7 @@ def flash_from(
     binary_path: pathlib.Path,
     target: str,
     uid: str | None,
+    base_address: int,
     before_reset: Callable[[], None] | None = None,
 ):
     """
@@ -167,12 +153,6 @@ def flash_from(
             raise click.ClickException(f"Probe with uid '{uid}' was not found.")
 
         info = find_probe()
-
-    base_address = get_default_base(target)
-    if base_address is None:
-        raise click.ClickException(
-            f"Could not detect base address for target '{target}', please explicitely provide one."
-        )
 
     flash(
         FlashConfig(
@@ -208,8 +188,14 @@ def flash_from(
     type=str,
     help="The uid of the flashing probe to select.",
 )
-def main(binary_path: pathlib.Path, target: str, uid: str | None):
-    flash_from(binary_path, target, uid)
+@click.option(
+    "--flash_address",
+    required=True,
+    type=lambda value: int(value, 0),
+    help="The address to flash the binary to.",
+)
+def main(binary_path: pathlib.Path, target: str, uid: str | None, flash_address: int):
+    flash_from(binary_path, target, uid, flash_address)
 
 
 if __name__ == "__main__":

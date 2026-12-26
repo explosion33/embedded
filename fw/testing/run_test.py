@@ -64,16 +64,27 @@ def error(msg: str) -> typing.NoReturn:
     help="The target to flash the board's device as.",
 )
 @click.option(
+    "--flash_address",
+    required=True,
+    type=int,
+    help="The address to flash the binary to.",
+)
+@click.option("--baud", required=True, type=int, help="The baud rate of the board's console.")
+@click.option(
     "--negative", required=False, type=bool, default=False, help="Passes the test on test failure."
 )
-def main(binary_rlocation: str, board: str, target: str, negative: bool):
+def main(
+    binary_rlocation: str, board: str, target: str, flash_address: int, baud: int, negative: bool
+):
     binary_path = runfiles.Create().Rlocation(binary_rlocation)
     if binary_path is None:
         raise click.ClickException(f"Could not find '{binary_rlocation}' in runfiles.")
 
     try:
         with color.terminal_color(color.TerminalColor.GREY):
-            ser = connect.flash_and_connect(pathlib.Path(binary_path), board, target)
+            ser = connect.flash_and_connect(
+                pathlib.Path(binary_path), board, target, flash_address, baud
+            )
     except ValueError as e:
         error(str(e))
 

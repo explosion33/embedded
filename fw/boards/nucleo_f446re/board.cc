@@ -17,7 +17,7 @@ constexpr platform::Uart::Config kConsoleUart = {
     .uart = pins::Uart::kUSART2,
     .tx = pins::Pin::kPA2,
     .rx = pins::Pin::kPA3,
-    .baud_rate = 115200,
+    .baud_rate = BOARD_CONSOLE_BAUD,
 };
 
 // HSE 8MHz (bypass) / 4 * 96 = 192MHz VCO.
