@@ -2,12 +2,13 @@ import contextlib
 import enum
 import pathlib
 import sys
+import typing
 
 import click
 import serial
 from python.runfiles import runfiles  # pyright: ignore[reportMissingImports]
 
-from fw.tools import flash
+from fw.tools import devices, flash
 
 # Must match values defined in fw/testing/test.cc
 TEST_PREFIX = "[FW_TEST]"
@@ -65,7 +66,7 @@ def _get_text(text: str, prefix: str, suffix: str | None = None) -> str | None:
     return text[start_idx:end]
 
 
-def error(msg: str):
+def error(msg: str) -> typing.NoReturn:
     """
     Performs an exit for non-python related errors. A standard exception
     includes a large stack trace which clutters the terminal.
@@ -85,13 +86,13 @@ def error(msg: str):
     "--board",
     required=True,
     type=str,
-    help="The name of the board this test was built for.",
+    help="The name of the board this test was built for. Selects the device to flash.",
 )
 @click.option(
     "--target",
     required=True,
     type=str,
-    help="The target of the device to autodetect and flash too.",
+    help="The target to flash the board's device as.",
 )
 @click.option(
     "--negative", required=False, type=bool, default=False, help="Passes the test on test failure."
@@ -101,13 +102,25 @@ def main(binary_rlocation: str, board: str, target: str, negative: bool):
     if binary_path is None:
         raise click.ClickException(f"Could not find '{binary_rlocation}' in runfiles.")
 
-    with serial.Serial("/dev/ttyACM0", 115200, timeout=1) as ser:
+    try:
+        device, tty = devices.find_device(board)
+    except ValueError as e:
+        error(str(e))
+
+    with terminal_color(TerminalColor.GREY):
+        print(f"Running on board '{board}': {device.serial} ({tty})")
+
+    with serial.Serial(tty, 115200, timeout=1) as ser:
         with terminal_color(TerminalColor.GREY):
             # The binary previously on the target may still be running (and
             # printing) until the flasher halts it. Drop anything it sent once
             # the target is halted, so only the new binary's output is parsed.
+            # The device's debug probe reports the same serial number as its uid.
             flash.flash_from(
-                pathlib.Path(binary_path), target, None, before_reset=ser.reset_input_buffer
+                pathlib.Path(binary_path),
+                target,
+                device.serial,
+                before_reset=ser.reset_input_buffer,
             )
 
         test_names = []

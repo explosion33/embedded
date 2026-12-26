@@ -10,6 +10,9 @@ _BOARDS = {
     "nucleo_f446re": _NUCLEO_F446RE,
 }
 
+# The name of every known board.
+BOARD_NAMES = sorted(_BOARDS)
+
 def get_board(name):
     """Gets the facts about a board, as defined in its board.bzl.
 
@@ -22,5 +25,5 @@ def get_board(name):
     """
     if name not in _BOARDS:
         fail("Unknown board '%s'. Add its board.bzl to //fw/boards:boards.bzl. Known boards: %s" %
-             (name, ", ".join(sorted(_BOARDS))))
+             (name, ", ".join(BOARD_NAMES)))
     return _BOARDS[name]

@@ -35,6 +35,11 @@ Code is split into three layers:
 - `fw/platform/<family>/<part>`: Startup code, default linker script, and FreeRTOS defaults for one part.
 - `fw/boards/<board>`: The Bazel `platform`, pin assignments, FreeRTOS config, log backend, and linker script for one physical board.
 
+Firmware tests (`cc_fw_test`) run on a connected device registered as the test's board. Devices are registered per host by USB serial number with the following tool:
+```
+bazel run //fw/tools:devices
+```
+
 Compiled firmware can be flashed to a connected board via a debug probe (i.e. STLINK / NUCLEO) using the following tool:
 ```
 bazel run //fw/tools:flash -- /absolute/path/to/app.bin --target=<target>

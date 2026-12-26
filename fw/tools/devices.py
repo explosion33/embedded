@@ -1,5 +1,6 @@
 import pathlib
 
+import click
 import simple_term_menu
 import usb.core
 
@@ -66,15 +67,45 @@ def get_devices() -> list[device_registry.Device]:
     return [device_registry.Device(serial, names.get(serial), None) for serial in _get_ttys()]
 
 
-def get_device_board() -> str | None:
-    """Prompts the user via terminal for the board a device is."""
-    try:
-        raw = input("Enter Board Name: ").strip()
-    except KeyboardInterrupt, EOFError:
+def find_device(board: str) -> tuple[device_registry.Device, str]:
+    """Finds a connected device registered to `board`.
+
+    Returns:
+        The first connected device registered to `board`, and its current TTY.
+
+    Raises:
+        ValueError: If no device is registered to `board`, or none of them are connected.
+    """
+    registered = device_registry.get_devices(board)
+    if not registered:
+        raise ValueError(
+            f"No device is registered as board '{board}'. "
+            "Register one with: bazel run //fw/tools:devices"
+        )
+
+    ttys = _get_ttys()
+    for device in registered:
+        if device.serial in ttys:
+            return device, ttys[device.serial]
+
+    serials = ", ".join(device.serial for device in registered)
+    raise ValueError(
+        f"No device registered as board '{board}' is connected. Registered serials: {serials}"
+    )
+
+
+def get_device_board(device: device_registry.Device, boards: list[str]) -> str | None:
+    """Prompts the user via terminal for which of `boards` the device is."""
+    menu = simple_term_menu.TerminalMenu(
+        boards,
+        title=f'Select the board for {device.serial} "{device.name}"',
+        status_bar="[Enter] Select Board    [Esc] cancel",
+        clear_screen=True,
+    )
+    index = menu.show()
+    if not isinstance(index, int):
         return None
-    if not raw:
-        return None
-    return raw
+    return boards[index]
 
 
 def _describe(device: device_registry.Device, ttys: dict[str, str]) -> str:
@@ -83,7 +114,15 @@ def _describe(device: device_registry.Device, ttys: dict[str, str]) -> str:
     return f'{device.serial} "{device.name}" ({tty})'
 
 
-def main():
+@click.command()
+@click.option(
+    "--board",
+    "boards",
+    multiple=True,
+    required=True,
+    help="A board that a device can be registered as. Can be provided multiple times.",
+)
+def main(boards: tuple[str, ...]):
     while True:
         ttys = _get_ttys()
         configured = device_registry.get_devices()
@@ -126,7 +165,7 @@ def main():
             continue
 
         device = unconfigured[index]
-        device.board = get_device_board()
+        device.board = get_device_board(device, list(boards))
         if device.board is None:
             continue
         device_registry.store_device(device)

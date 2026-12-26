@@ -1,6 +1,7 @@
 load("@rules_python//python:py_binary.bzl", "py_binary")
 load("@rules_python//python:py_library.bzl", "py_library")
 load("@rules_python//python:py_test.bzl", "py_test")
+load("//fw/boards:boards.bzl", "BOARD_NAMES")
 
 py_binary(
     name = "flash",
@@ -18,6 +19,8 @@ py_binary(
 py_binary(
     name = "devices",
     srcs = ["devices.py"],
+    # The boards a device can be registered as.
+    args = ["--board=%s" % board for board in BOARD_NAMES],
     main = "devices.py",
     visibility = ["//visibility:public"],
     deps = [
