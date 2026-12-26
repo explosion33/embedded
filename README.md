@@ -18,6 +18,12 @@ bazel run //:uv.update
 ```
 TODO: Move this into a generic generate script, this script should run in CI and check for differences before passing.
 
+In order to have install deps linted in VSCODE. A non-hermetic uv version is required. Calling:
+```
+uv sync --locked
+```
+creates the local venv without overiting bazels managed .lock
+
 ## Firmware
 
 cc_libraries can be cross compiled into firmware binaries (.elf and .bin). Each

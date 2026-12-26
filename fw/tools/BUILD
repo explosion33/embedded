@@ -13,3 +13,15 @@ py_binary(
         "@rules_python//python/runfiles",
     ],
 )
+
+py_binary(
+    name = "devices",
+    srcs = ["devices.py"],
+    main = "devices.py",
+    visibility = ["//visibility:public"],
+    deps = [
+        "@pypi//click",
+        "@pypi//pyusb",
+        "@rules_python//python/runfiles",
+    ],
+)
