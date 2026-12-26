@@ -9,11 +9,9 @@ import pathlib
 class Device:
     """Struct containing the data for a USB device."""
 
-    vid: int
-    pid: int
-    tty: str
+    serial: str
     name: str | None
-    target: str | None
+    board: str | None
 
 
 # Resolved so that the registry lands in the source tree rather than in a bazel runfiles
@@ -27,30 +25,39 @@ def _write_devices(devices: list[Device]) -> None:
     _STORAGE_PATH.write_text("".join(f"{line}\n" for line in lines))
 
 
-def get_devices() -> list[Device]:
-    """Gets all `Device`s in the registry."""
+def get_devices(board: str | None = None) -> list[Device]:
+    """Gets the `Device`s in the registry.
+
+    Args:
+      board: If provided, only the devices registered to this board are returned.
+    """
     if not _STORAGE_PATH.exists():
         return []
-    return [Device(**json.loads(line)) for line in _STORAGE_PATH.read_text().splitlines() if line]
+    devices = [
+        Device(**json.loads(line)) for line in _STORAGE_PATH.read_text().splitlines() if line
+    ]
+    if board is None:
+        return devices
+    return [dev for dev in devices if dev.board == board]
 
 
 def store_device(device: Device) -> None:
     """Adds `device` to the registry."""
-    if device.target is None:
-        raise ValueError(f"Cannot store a device without a target: {device}")
+    if device.board is None:
+        raise ValueError(f"Cannot store a device without a board: {device}")
     devices = get_devices()
-    if device in devices:
+    if any(dev.serial == device.serial for dev in devices):
         raise ValueError(f"Device is already stored: {device}")
     devices.append(device)
     _write_devices(devices)
 
 
 def remove_device(device: Device) -> None:
-    """Removes `device` from the registry."""
-    if device.target is None:
-        raise ValueError(f"Cannot remove a device without a target: {device}")
+    """Removes the device with the same serial number as `device` from the registry."""
+    if device.board is None:
+        raise ValueError(f"Cannot remove a device without a board: {device}")
     devices = get_devices()
-    if device not in devices:
+    remaining = [dev for dev in devices if dev.serial != device.serial]
+    if len(remaining) == len(devices):
         raise ValueError(f"Device is not stored: {device}")
-    devices.remove(device)
-    _write_devices(devices)
+    _write_devices(remaining)

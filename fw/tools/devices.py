@@ -6,11 +6,15 @@ import usb.core
 from fw.tools import device_registry
 
 
-def _get_ttys() -> list[device_registry.Device]:
-    """Gets TTY USB devices by walking the sys file path."""
-    devices = []
+def _get_ttys() -> dict[str, str]:
+    """Gets the TTY of each connected USB device, keyed by the device's USB serial number.
 
-    for tty in pathlib.Path("/sys/class/tty").iterdir():
+    Walks the sys file path. Devices which do not report a serial number are skipped,
+    since they cannot be told apart from another unit of the same model.
+    """
+    ttys: dict[str, str] = {}
+
+    for tty in sorted(pathlib.Path("/sys/class/tty").iterdir()):
         device_path = tty / "device"
 
         if not device_path.exists():
@@ -18,57 +22,54 @@ def _get_ttys() -> list[device_registry.Device]:
 
         current = device_path.resolve()
         for parent in [current, *current.parents]:
-            vid_path = parent / "idVendor"
-            pid_path = parent / "idProduct"
-            bus_path = parent / "busnum"
-            dev_path = parent / "devnum"
-
-            if not all(p.exists() for p in (vid_path, pid_path, bus_path, dev_path)):
+            # Only the USB device's own directory has these, not its interfaces.
+            if not all((parent / p).exists() for p in ("busnum", "devnum")):
                 continue
 
-            vid = int(vid_path.read_text().strip(), 16)
-            pid = int(pid_path.read_text().strip(), 16)
-
-            devices.append(device_registry.Device(vid, pid, f"/dev/{tty.name}", None, None))
+            serial_path = parent / "serial"
+            if serial_path.exists():
+                # A device can expose several TTYs, keep the first.
+                ttys.setdefault(serial_path.read_text().strip(), f"/dev/{tty.name}")
             break
 
-    return devices
+    return ttys
 
 
-def _apply_names(devices: list[device_registry.Device]) -> None:
-    """Applies manufacturer / product names to devices if available."""
-    mapping: dict[tuple[int, int], str] = {}
+def _get_names() -> dict[str, str]:
+    """Gets the manufacturer / product name of each connected USB device, keyed by serial."""
+    names: dict[str, str] = {}
     for dev in usb.core.find(find_all=True) or []:
         if not isinstance(dev, usb.core.Device):
             continue
         try:
+            serial = dev.serial_number
             man = dev.manufacturer
-        except ValueError:
-            continue
-
-        try:
             product = dev.product
         except ValueError:
             continue
+        if serial is None:
+            continue
 
-        mapping[(dev.idVendor, dev.idProduct)] = f"{man} {product}"  # pyright: ignore[reportAttributeAccessIssue]
+        names[serial] = f"{man} {product}"
 
-    for dev in devices:
-        if (dev.vid, dev.pid) in mapping:
-            dev.name = mapping[(dev.vid, dev.pid)]
+    return names
+
+
+def get_tty(serial: str) -> str | None:
+    """Gets the TTY currently assigned to the connected device with the provided serial number."""
+    return _get_ttys().get(serial)
 
 
 def get_devices() -> list[device_registry.Device]:
     """Gets the connected `Device`s."""
-    ttys = _get_ttys()
-    _apply_names(ttys)
-    return ttys
+    names = _get_names()
+    return [device_registry.Device(serial, names.get(serial), None) for serial in _get_ttys()]
 
 
-def get_device_target() -> str | None:
-    """Prompts the user via terminal for a device target name."""
+def get_device_board() -> str | None:
+    """Prompts the user via terminal for the board a device is."""
     try:
-        raw = input("Enter Device Name: ").strip()
+        raw = input("Enter Board Name: ").strip()
     except KeyboardInterrupt, EOFError:
         return None
     if not raw:
@@ -76,30 +77,23 @@ def get_device_target() -> str | None:
     return raw
 
 
+def _describe(device: device_registry.Device, ttys: dict[str, str]) -> str:
+    """Gets the menu text for a device, including its TTY if it is connected."""
+    tty = ttys.get(device.serial, "not connected")
+    return f'{device.serial} "{device.name}" ({tty})'
+
+
 def main():
     while True:
-        all_devices = get_devices()
+        ttys = _get_ttys()
         configured = device_registry.get_devices()
-        unconfigured = []
+        configured_serials = {dev.serial for dev in configured}
+        unconfigured = [dev for dev in get_devices() if dev.serial not in configured_serials]
 
-        for dev in all_devices:
-            if not configured:
-                unconfigured.append(dev)
-                continue
-            for other in configured:
-                if dev.pid == other.pid and dev.vid == other.vid:
-                    continue
-                unconfigured.append(dev)
-
-        actions = [f'{dev.vid:04X}:{dev.pid:04X} "{dev.name}" ({dev.tty})' for dev in unconfigured]
+        actions = [_describe(dev, ttys) for dev in unconfigured]
         actions.append("── Existing Devices ──")
         existing_index = len(unconfigured)
-        actions.extend(
-            [
-                f'{dev.target}: {dev.vid:04X}:{dev.pid:04X} "{dev.name}" ({dev.tty})'
-                for dev in configured
-            ]
-        )
+        actions.extend([f"{dev.board}: {_describe(dev, ttys)}" for dev in configured])
 
         def get_status(
             selected: str,
@@ -129,10 +123,13 @@ def main():
 
         if index > existing_index:
             device_registry.remove_device(configured[index - existing_index - 1])
-        else:
-            device = unconfigured[index]
-            device.target = get_device_target()
-            device_registry.store_device(device)
+            continue
+
+        device = unconfigured[index]
+        device.board = get_device_board()
+        if device.board is None:
+            continue
+        device_registry.store_device(device)
 
 
 if __name__ == "__main__":
