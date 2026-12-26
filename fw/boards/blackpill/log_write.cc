@@ -6,8 +6,6 @@
 
 namespace fw::log::backend {
 
-void Write(std::string_view text) {
-  fw::board::Console().Write(text);
-}
+void Write(std::string_view text) { fw::board::Console().Write(text); }
 
 }  // namespace fw::log::backend
