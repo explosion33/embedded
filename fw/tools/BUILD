@@ -43,3 +43,46 @@ py_test(
     main = "device_registry_test.py",
     deps = [":device_registry"],
 )
+
+py_library(
+    name = "color",
+    srcs = ["color.py"],
+    visibility = ["//visibility:public"],
+)
+
+py_library(
+    name = "connect",
+    srcs = ["connect.py"],
+    visibility = ["//visibility:public"],
+    deps = [
+        ":devices",
+        ":flash",
+        "@pypi//pyserial",
+    ],
+)
+
+py_binary(
+    name = "terminal",
+    srcs = ["terminal.py"],
+    main = "terminal.py",
+    visibility = ["//visibility:public"],
+    deps = [
+        ":devices",
+        "@pypi//click",
+        "@pypi//pyserial",
+    ],
+)
+
+py_binary(
+    name = "run_app",
+    srcs = ["run_app.py"],
+    main = "run_app.py",
+    visibility = ["//visibility:public"],
+    deps = [
+        ":color",
+        ":connect",
+        ":terminal",
+        "@pypi//click",
+        "@rules_python//python/runfiles",
+    ],
+)
