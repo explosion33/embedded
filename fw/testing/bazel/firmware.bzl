@@ -1,4 +1,5 @@
 load("@rules_python//python:py_test.bzl", "py_test")
+load("//fw/boards:boards.bzl", "get_board")
 load("//fw/platform/bazel:firmware.bzl", "cc_fw_app")
 
 # TODO: For multiple probes on the same host we need to provide a way to
@@ -7,7 +8,6 @@ load("//fw/platform/bazel:firmware.bzl", "cc_fw_app")
 def cc_fw_test(
         name,
         board,
-        target,
         srcs = [],
         deps = [],
         negative = False,
@@ -18,13 +18,15 @@ def cc_fw_test(
       name: Name of the firmware image.
       board: The board package to build for, defined in //fw/boards/. The board
         package must provide a `:platform` to compile for, startup code, and
-        linker script.
-      target: The target this test should be flashed to.
+        linker script. It must also be listed in //fw/boards:boards.bzl, which
+        names the target the test is flashed to.
       srcs: C/C++/assembly sources.
       **kwargs: Args passed through to the underyling binary.
       deps: cc_library/binary dependencies for this app.
       negative: If true, a test failure reports as Test Passed.
     """
+    board_name = native.package_relative_label(board).name
+
     image = name + "_image"
     cc_fw_app(name = image, board = board, srcs = srcs, deps = deps)
 
@@ -42,8 +44,10 @@ def cc_fw_test(
         args = [
             "--binary_rlocation",
             "$(rlocationpath  :%s_bin)" % name,
+            "--board",
+            board_name,
             "--target",
-            target,
+            get_board(board_name).target,
             "--negative",
             str(negative),
         ],
