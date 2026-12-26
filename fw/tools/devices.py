@@ -101,7 +101,11 @@ def main():
             ]
         )
 
-        def get_status(selected: str) -> str:
+        def get_status(
+            selected: str,
+            actions: list[str] = actions,
+            existing_index: int = existing_index,
+        ) -> str:
             for i, entry in enumerate(actions):
                 if selected != entry:
                     continue
