@@ -2,15 +2,18 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <span>
 
 #include "fw/platform/common/pin_lock.h"
+#include "fw/platform/common/uart_interface.h"
 #include "fw/platform/stm32f4/common/pin_map.h"
+#include "lib/status.h"
 
 namespace fw::platform {
 
 // Creates a uart for an stm32f4 MCU.
 // TODO: Expose more uart construction and runtime configuration as needed.
-class Uart {
+class Uart : public UartInterface {
  public:
   // Configuration for one uart peripheral.
   struct Config {
@@ -25,13 +28,11 @@ class Uart {
 
   ~Uart();
 
-  // Writes the buffer to the UART transmitter, blocking until the write has
-  // completed.
-  void Write(const uint8_t* data, size_t size);
-
-  // Writes a null terminated string, without the terminator to the UART
-  // transmitter.
-  void Write(const char* text);
+  lib::Status Write(std::span<const uint8_t> data) override;
+  lib::Status Write(std::string_view data) override {
+    return Write(std::span<const uint8_t>(
+        reinterpret_cast<const uint8_t*>(data.data()), data.size()));
+  }
 
  private:
   // Type erased usart handle.

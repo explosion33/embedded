@@ -35,6 +35,14 @@ cc_library(
 )
 
 cc_library(
+    name = "uart_interface",
+    hdrs = ["uart_interface.h"],
+    deps = [
+        "//lib:status",
+    ],
+)
+
+cc_library(
     name = "pin_lock",
     hdrs = ["pin_lock.h"],
     deps = [

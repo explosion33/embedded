@@ -6,9 +6,6 @@
 
 namespace fw::log::backend {
 
-void Write(std::string_view text) {
-  fw::board::Console().Write(reinterpret_cast<const uint8_t*>(text.data()),
-                             text.size());
-}
+void Write(std::string_view text) { fw::board::Console().Write(text); }
 
 }  // namespace fw::log::backend
