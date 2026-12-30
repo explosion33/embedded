@@ -28,44 +28,6 @@ using fw::platform::Interrupts;
 using fw::platform::Uart;
 using fw::platform::pins::Pin;
 
-// PA_0 -> PA_1.
-// PA_4 is floating.
-// PB4 -> PB9
-// PA8 -> PB8
-// PA9 -> PA10
-constexpr PeripheralTest::Config kTestConfig{
-    .gpio0 = Pin::kPA0,
-    .gpio1 = Pin::kPA1,
-    .floating = Pin::kPA4,
-    .i2c0 =
-        PeripheralTest::Config::I2c{
-            .sda = Pin::kPB4,
-            .scl = Pin::kPA8,
-            .i2c = fw::platform::pins::I2c::kI2C3,
-        },
-    .i2c1 =
-        PeripheralTest::Config::I2c{
-            .sda = Pin::kPB9,
-            .scl = Pin::kPB8,
-            .i2c = fw::platform::pins::I2c::kI2C1,
-        },
-    .uart =
-        PeripheralTest::Config::Uart{
-            .tx = Pin::kPA9,
-            .rx = Pin::kPA10,
-            .uart = fw::platform::pins::Uart::kUSART1,
-        },
-    .interrupts = {Pin::kPA0, Pin::kPB7, Pin::kPC13, Pin::kPC14, Pin::kPB15,
-                   Pin::kPH1},
-    .pwm =
-        PeripheralTest::Config::Pwm{
-            .pin = Pin::kPA0,
-            .tim = fw::platform::pins::Timer::kTIM2,
-        },
-};
-
-REGISTER_TEST_SUITE_P(PeripheralTest, kTestConfig);
-
 TEST_P(PeripheralTest, DigitalGpioLoopBack) {
   GpioOutput output(config_.gpio0);
   GpioInput input(config_.gpio1);

@@ -2,6 +2,7 @@ load("//fw/testing/bazel:firmware.bzl", "cc_fw_test")
 
 cc_fw_test(
     name = "peripheral_test",
+    srcs = ["peripheral_test.cc"],
     board = "//fw/boards/blackpill",
     deps = [
         "//fw/app/stm32f4:peripheral_test_lib",
