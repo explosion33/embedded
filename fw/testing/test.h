@@ -1,12 +1,21 @@
 #pragma once
 #include <functional>
 #include <string>
+#include <tuple>
+#include <utility>
+#include <vector>
 
 #include "fw/log/failure_stream.h"
 #include "fw/testing/test_suite.h"
 #include "fw/testing/test_suite_interface.h"
 
 namespace fw::testing {
+class Fixture {
+ public:
+  virtual ~Fixture() = default;
+  virtual void TestBody(TestSuiteInterface& _handle) {}
+};
+
 namespace internal {
 
 // Defines the data needed to run a test.
@@ -24,6 +33,70 @@ struct TestRegisterer {
   TestRegisterer(Test* test) { GetTests().push_back(test); }
 };
 
+// Pairs every TEST_P of a fixture with every REGISTER_TEST_SUITE_P of that
+// fixture. Whichever side registers second creates the `Test`, so the relative
+// order of the two macros does not matter.
+template <typename F>
+class ParamRegistry {
+ public:
+  using Args = typename F::Args;
+  using Runner = void (*)(TestSuiteInterface&, const Args&);
+
+  // Gets the static copy of this regsitry.
+  static ParamRegistry& Get() {
+    static ParamRegistry registry;
+    return registry;
+  }
+
+  // Adds a test to this registy.
+  bool AddTest(std::string name, Runner runner) {
+    tests_.push_back({std::move(name), runner});
+    for (size_t i = 0; i < args_.size(); i++) {
+      Install(tests_.back(), i);
+    }
+    return true;
+  }
+
+  // Adds a set of args to run the fixture under.
+  bool AddArgs(Args args) {
+    args_.push_back(std::move(args));
+    for (const ParamTest& test : tests_) {
+      Install(test, args_.size() - 1);
+    }
+    return true;
+  }
+
+ private:
+  // Storage for one paramatied test.
+  struct ParamTest {
+    std::string name;
+    Runner runner;
+  };
+
+  // Helper function to install a test in the global test registry.
+  void Install(const ParamTest& test, size_t i) {
+    GetTests().push_back(new Test{
+        test.name + "/" + std::to_string(i),
+        [runner = test.runner, args = args_[i]](TestSuiteInterface& handle) {
+          runner(handle, args);
+        }});
+  }
+
+  std::vector<ParamTest> tests_;
+  std::vector<Args> args_;
+};
+
+// Constructs `T` in place from a tuple of arguments and runs its body.
+template <typename T>
+void RunParamTest(TestSuiteInterface& handle, const typename T::Args& args) {
+  std::apply(
+      [&handle](const auto&... unpacked) {
+        T instance(unpacked...);
+        instance.TestBody(handle);
+      },
+      args);
+}
+
 // Helper to both log a failure and then return. = binds more loosly than << so
 // the entire stream is joined and passed.
 struct ReturnFailure {
@@ -40,6 +113,27 @@ struct ReturnFailure {
   static fw::testing::internal::TestRegisterer register_##name( \
       new fw::testing::internal::Test{#name, &name});           \
   void name(fw::testing::TestSuiteInterface& _handle)
+
+#define TEST_P(fixture, name)                                         \
+  class fixture##_##name : public fixture {                           \
+   public:                                                            \
+    using fixture::fixture;                                           \
+    void TestBody(fw::testing::TestSuiteInterface& _handle) override; \
+  };                                                                  \
+  [[maybe_unused]] static const bool register_##fixture##_##name =    \
+      fw::testing::internal::ParamRegistry<fixture>::Get().AddTest(   \
+          #fixture "." #name,                                         \
+          &fw::testing::internal::RunParamTest<fixture##_##name>);    \
+  void fixture##_##name::TestBody(fw::testing::TestSuiteInterface& _handle)
+
+#define FW_TEST_CONCAT_IMPL(a, b) a##b
+#define FW_TEST_CONCAT(a, b) FW_TEST_CONCAT_IMPL(a, b)
+
+#define REGISTER_TEST_SUITE_P(fixture, ...)                          \
+  [[maybe_unused]] static const bool FW_TEST_CONCAT(register_suite_, \
+                                                    __COUNTER__) =   \
+      fw::testing::internal::ParamRegistry<fixture>::Get().AddArgs(  \
+          fixture::Args{__VA_ARGS__})
 
 #define LOG() _handle.Log()
 
