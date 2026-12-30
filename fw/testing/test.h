@@ -10,6 +10,8 @@
 #include "fw/testing/test_suite_interface.h"
 
 namespace fw::testing {
+
+// Defines a base text fixture for a test.
 class Fixture {
  public:
   virtual ~Fixture() = default;
