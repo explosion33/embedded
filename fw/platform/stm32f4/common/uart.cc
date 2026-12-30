@@ -4,13 +4,36 @@
 #include <cstdint>
 
 #include "fw/log/check.h"
+#include "fw/os/time.h"
 #include "fw/platform/stm32f4/common/ll_helpers.h"
 #include "lib/status.h"
+#include "lib/status_helpers.h"
+#include "lib/statusor.h"
 #include "stm32f4xx_ll_bus.h"
 #include "stm32f4xx_ll_gpio.h"
 #include "stm32f4xx_ll_usart.h"
 
 namespace fw::platform {
+
+namespace {
+
+constexpr size_t kTimeoutMillis = 100;
+
+// Waits for the predicate to return true, or times out. Returns true if
+// succesfull.
+template <typename Predicate>
+lib::Status WaitFor(Predicate ready) {
+  const size_t start = fw::os::Millis();
+  while (fw::os::Millis() - start < kTimeoutMillis) {
+    ASSIGN_OR_RETURN(bool res, ready());
+    if (res) {
+      return lib::OkStatus();
+    }
+  }
+  return lib::InternalError(Uart::Error::kTimeout);
+  ;
+}
+}  // namespace
 
 Uart::Uart(const Config& config)
     : config_(config), lock_({config.tx, config.rx}) {
@@ -66,18 +89,23 @@ Uart::~Uart() {
 }
 
 lib::Status Uart::Write(std::span<const uint8_t> data) {
+  USART_TypeDef* handle = static_cast<USART_TypeDef*>(handle_);
+
   for (size_t i = 0; i < data.size(); ++i) {
     // TXE goes high once the data register has been copied into the shift
     // register, so this is the point at which the next byte may be written.
-    while (!LL_USART_IsActiveFlag_TXE(static_cast<USART_TypeDef*>(handle_))) {
-    }
-    LL_USART_TransmitData8(static_cast<USART_TypeDef*>(handle_), data[i]);
+    RETURN_IF_ERROR(WaitFor([&handle]() -> lib::StatusOr<bool> {
+      return LL_USART_IsActiveFlag_TXE(handle);
+    }));
+
+    LL_USART_TransmitData8(handle, data[i]);
   }
 
   // Wait for the final byte to leave the shift register. Without this a caller
   // that resets or sleeps immediately after Write would truncate the output.
-  while (!LL_USART_IsActiveFlag_TC(static_cast<USART_TypeDef*>(handle_))) {
-  }
+  RETURN_IF_ERROR(WaitFor([&handle]() -> lib::StatusOr<bool> {
+    return LL_USART_IsActiveFlag_TC(handle);
+  }));
 
   return lib::OkStatus();
 }
@@ -85,12 +113,14 @@ lib::Status Uart::Write(std::span<const uint8_t> data) {
 lib::Status Uart::Read(std::span<uint8_t> data) {
   USART_TypeDef* usart = static_cast<USART_TypeDef*>(handle_);
   for (size_t i = 0; i < data.size(); i++) {
-    while (!LL_USART_IsActiveFlag_RXNE(usart)) {
+    RETURN_IF_ERROR(WaitFor([&usart]() -> lib::StatusOr<bool> {
       if (LL_USART_IsActiveFlag_ORE(usart)) {
         LL_USART_ClearFlag_ORE(usart);
         return lib::InternalError(Error::kOverrun);
       }
-    }
+      return LL_USART_IsActiveFlag_RXNE(usart);
+    }));
+
     data[i] = LL_USART_ReceiveData8(usart);
   }
 
