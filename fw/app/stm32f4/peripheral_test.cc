@@ -1,10 +1,11 @@
+#include "fw/app/stm32f4/peripheral_test.h"
+
 #include <array>
 #include <cstdint>
 #include <cstdio>
 #include <initializer_list>
 
 #include "fw/os/mutex.h"
-#include "fw/os/task_wrapper.h"
 #include "fw/os/thread.h"
 #include "fw/os/time.h"
 #include "fw/platform/stm32f4/common/gpio_input.h"
@@ -18,13 +19,7 @@
 #include "fw/testing/test.h"
 #include "lib/test_status_helpers.h"
 
-// Peripheral tests for STM32F4 based boards. Requires the following pin
-// connections to function:
-// PA_0 -> PA_1.
-// PA_4 is floating.
-// PB4 -> PB9
-// PA8 -> PB8
-// PA9 -> PA10
+namespace fw::app::stm32f4 {
 namespace {
 
 using fw::platform::GpioInput;
@@ -33,12 +28,47 @@ using fw::platform::Interrupts;
 using fw::platform::Uart;
 using fw::platform::pins::Pin;
 
-TEST(DigitalGpioLoopBack) {
-  constexpr Pin kOut = Pin::kPA0;
-  constexpr Pin kIn = Pin::kPA1;
+// PA_0 -> PA_1.
+// PA_4 is floating.
+// PB4 -> PB9
+// PA8 -> PB8
+// PA9 -> PA10
+constexpr PeripheralTest::Config kTestConfig{
+    .gpio0 = Pin::kPA0,
+    .gpio1 = Pin::kPA1,
+    .floating = Pin::kPA4,
+    .i2c0 =
+        PeripheralTest::Config::I2c{
+            .sda = Pin::kPB4,
+            .scl = Pin::kPA8,
+            .i2c = fw::platform::pins::I2c::kI2C3,
+        },
+    .i2c1 =
+        PeripheralTest::Config::I2c{
+            .sda = Pin::kPB9,
+            .scl = Pin::kPB8,
+            .i2c = fw::platform::pins::I2c::kI2C1,
+        },
+    .uart =
+        PeripheralTest::Config::Uart{
+            .tx = Pin::kPA9,
+            .rx = Pin::kPA10,
+            .uart = fw::platform::pins::Uart::kUSART1,
+        },
+    .interrupts = {Pin::kPA0, Pin::kPB7, Pin::kPC13, Pin::kPC14, Pin::kPB15,
+                   Pin::kPH1},
+    .pwm =
+        PeripheralTest::Config::Pwm{
+            .pin = Pin::kPA0,
+            .tim = fw::platform::pins::Timer::kTIM2,
+        },
+};
 
-  GpioOutput output(kOut);
-  GpioInput input(kIn);
+REGISTER_TEST_SUITE_P(PeripheralTest, kTestConfig);
+
+TEST_P(PeripheralTest, DigitalGpioLoopBack) {
+  GpioOutput output(config_.gpio0);
+  GpioInput input(config_.gpio1);
 
   output.Set(true);
   EXPECT_TRUE(input.Read());
@@ -47,16 +77,13 @@ TEST(DigitalGpioLoopBack) {
   EXPECT_FALSE(input.Read());
 }
 
-TEST(OutputPullDrain) {
-  constexpr Pin kOut = Pin::kPA0;
-  constexpr Pin kIn = Pin::kPA1;
-
-  GpioInput input(kIn);
+TEST_P(PeripheralTest, OutputPullDrain) {
+  GpioInput input(config_.gpio0);
 
   // With an open drain and no-pull nothing should pull the pin back to high.
   {
     GpioOutput output(GpioOutput::Config{
-        .pin = kOut,
+        .pin = config_.gpio1,
         .pull = GpioOutput::Config::Pull::kNone,
         .type = GpioOutput::Config::Type::kOpenDrain,
     });
@@ -71,7 +98,7 @@ TEST(OutputPullDrain) {
   // An internal pull up, pulls the pin high in open drain mode.
   {
     GpioOutput output(GpioOutput::Config{
-        .pin = kOut,
+        .pin = config_.gpio1,
         .pull = GpioOutput::Config::Pull::kUp,
         .type = GpioOutput::Config::Type::kOpenDrain,
     });
@@ -84,14 +111,10 @@ TEST(OutputPullDrain) {
   }
 }
 
-TEST(InputPinPull) {
-  constexpr Pin kOut = Pin::kPA0;
-  constexpr Pin kInFloating = Pin::kPA4;
-  constexpr Pin kIn = Pin::kPA1;
-
+TEST_P(PeripheralTest, InputPinPull) {
   // With no output driving it, the input should follow its pull.
   {
-    GpioInput input(kInFloating);
+    GpioInput input(config_.floating);
 
     input.SetPull(GpioInput::Pull::kDown);
     EXPECT_FALSE(input.Read());
@@ -102,8 +125,8 @@ TEST(InputPinPull) {
 
   // A driven input should read the input regardless of the pull state.
   {
-    GpioInput input(kIn);
-    GpioOutput output(kOut);
+    GpioInput input(config_.gpio0);
+    GpioOutput output(config_.gpio1);
 
     output.Set(true);
     input.SetPull(GpioInput::Pull::kUp);
@@ -119,16 +142,16 @@ TEST(InputPinPull) {
   }
 }
 
-TEST(RisingInterrupt) {
-  constexpr Pin kPin = Pin::kPA0;
+TEST_P(PeripheralTest, RisingInterrupt) {
+  const Pin pin = GetNextIrqPin();
 
-  GpioOutput output(kPin);
+  GpioOutput output(pin);
   output.Set(true);
 
   Interrupts& interrupts = Interrupts::Get();
 
   volatile size_t calls = 0;
-  interrupts.AddGpioIrq(kPin, Interrupts::Edge::kRising,
+  interrupts.AddGpioIrq(pin, Interrupts::Edge::kRising,
                         [&calls]() { calls = calls + 1; });
 
   // Interrupt should not fire until the edge occurs.
@@ -145,7 +168,7 @@ TEST(RisingInterrupt) {
   EXPECT_EQ(calls, 1);
 
   // Removing the interrupt should no longer invoke the callback.
-  interrupts.RemoveGpioIrq(kPin);
+  interrupts.RemoveGpioIrq(pin);
   output.Toggle();
   output.Toggle();
   output.Toggle();
@@ -153,16 +176,16 @@ TEST(RisingInterrupt) {
   EXPECT_EQ(calls, 1);
 }
 
-TEST(FallingInterrupt) {
-  constexpr Pin kPin = Pin::kPB7;
+TEST_P(PeripheralTest, FallingInterrupt) {
+  const Pin pin = GetNextIrqPin();
 
-  GpioOutput output(kPin);
+  GpioOutput output(pin);
   output.Set(false);
 
   Interrupts& interrupts = Interrupts::Get();
 
   volatile size_t calls = 0;
-  interrupts.AddGpioIrq(kPin, Interrupts::Edge::kFalling,
+  interrupts.AddGpioIrq(pin, Interrupts::Edge::kFalling,
                         [&calls]() { calls = calls + 1; });
 
   // Interrupt should not fire until the edge occurs.
@@ -179,7 +202,7 @@ TEST(FallingInterrupt) {
   EXPECT_EQ(calls, 1);
 
   // Removing the interrupt should no longer invoke the callback.
-  interrupts.RemoveGpioIrq(kPin);
+  interrupts.RemoveGpioIrq(pin);
   output.Toggle();
   output.Toggle();
   output.Toggle();
@@ -187,16 +210,16 @@ TEST(FallingInterrupt) {
   EXPECT_EQ(calls, 1);
 }
 
-TEST(BothInterrupt) {
-  constexpr Pin kPin = Pin::kPC14;
+TEST_P(PeripheralTest, BothInterrupt) {
+  const Pin pin = GetNextIrqPin();
 
-  GpioOutput output(kPin);
+  GpioOutput output(pin);
   output.Set(false);
 
   Interrupts& interrupts = Interrupts::Get();
 
   volatile size_t calls = 0;
-  interrupts.AddGpioIrq(kPin, Interrupts::Edge::kBoth,
+  interrupts.AddGpioIrq(pin, Interrupts::Edge::kBoth,
                         [&calls]() { calls = calls + 1; });
 
   // Interrupt should not fire until the edge occurs.
@@ -212,18 +235,18 @@ TEST(BothInterrupt) {
   calls = 0;
 
   // Removing the interrupt should no longer invoke the callback.
-  interrupts.RemoveGpioIrq(kPin);
+  interrupts.RemoveGpioIrq(pin);
   output.Toggle();
   fw::os::Delay(1);
   EXPECT_EQ(calls, 0);
 }
 
-TEST(MultiInterruptMultiLine) {
-  constexpr Pin kPin0 = Pin::kPC14;
-  constexpr Pin kPin1 = Pin::kPB15;
+TEST_P(PeripheralTest, MultiInterruptMultiLine) {
+  const Pin pin0 = GetNextIrqPin();
+  const Pin pin1 = GetNextIrqPin();
 
-  GpioOutput output_0(kPin0);
-  GpioOutput output_1(kPin1);
+  GpioOutput output_0(pin0);
+  GpioOutput output_1(pin1);
   output_0.Set(false);
   output_1.Set(false);
 
@@ -231,9 +254,9 @@ TEST(MultiInterruptMultiLine) {
 
   volatile size_t calls_0 = 0;
   volatile size_t calls_1 = 0;
-  interrupts.AddGpioIrq(kPin0, Interrupts::Edge::kBoth,
+  interrupts.AddGpioIrq(pin0, Interrupts::Edge::kBoth,
                         [&calls_0]() { calls_0 = calls_0 + 1; });
-  interrupts.AddGpioIrq(kPin1, Interrupts::Edge::kBoth,
+  interrupts.AddGpioIrq(pin1, Interrupts::Edge::kBoth,
                         [&calls_1]() { calls_1 = calls_1 + 1; });
 
   output_0.Toggle();
@@ -246,7 +269,7 @@ TEST(MultiInterruptMultiLine) {
   EXPECT_EQ(calls_0, 1);
   EXPECT_EQ(calls_1, 1);
 
-  interrupts.RemoveGpioIrq(kPin0);
+  interrupts.RemoveGpioIrq(pin0);
 
   output_0.Toggle();
   output_1.Toggle();
@@ -254,13 +277,13 @@ TEST(MultiInterruptMultiLine) {
   EXPECT_EQ(calls_0, 1);
   EXPECT_EQ(calls_1, 2);
 
-  interrupts.RemoveGpioIrq(kPin1);
+  interrupts.RemoveGpioIrq(pin1);
 }
 
-TEST(FreeRTOSInterrupt) {
-  constexpr Pin kPin = Pin::kPH1;
+TEST_P(PeripheralTest, FreeRTOSInterrupt) {
+  const Pin pin = GetNextIrqPin();
 
-  GpioOutput output(kPin);
+  GpioOutput output(pin);
   output.Set(false);
 
   Interrupts& interrupts = Interrupts::Get();
@@ -276,19 +299,19 @@ TEST(FreeRTOSInterrupt) {
     calls++;
   });
 
-  interrupts.AddGpioIrq(kPin, Interrupts::Edge::kBoth,
+  interrupts.AddGpioIrq(pin, Interrupts::Edge::kBoth,
                         [&t]() { t.Notify(/*from_isr=*/true); });
   output.Toggle();
   t.Join();
   EXPECT_EQ(calls, 1);
-  interrupts.RemoveGpioIrq(kPin);
+  interrupts.RemoveGpioIrq(pin);
 }
 
-TEST(I2cInitializes) {
+TEST_P(PeripheralTest, I2cInitializes) {
   fw::platform::I2cMaster i2c(fw::platform::I2cMaster::Config{
-      .i2c = fw::platform::pins::I2c::kI2C1,
-      .sda = Pin::kPB7,
-      .scl = Pin::kPB6,
+      .i2c = config_.i2c0.i2c,
+      .sda = config_.i2c0.sda,
+      .scl = config_.i2c0.scl,
   });
 
   const auto res = i2c.Write(0x3, {});
@@ -297,7 +320,7 @@ TEST(I2cInitializes) {
             fw::platform::I2cMaster::Error::kNack);
 }
 
-TEST(I2CLoopback) {
+TEST_P(PeripheralTest, I2CLoopback) {
   constexpr size_t kSlaveTimeoutMs = 5;
   constexpr uint8_t kAddress = 0x12;
   constexpr size_t kDataSize = 2;
@@ -306,11 +329,11 @@ TEST(I2CLoopback) {
 
   fw::os::Thread slave_thread;
   slave_thread.SetStackDepth(1024);
-  slave_thread.Start([&]() {
+  slave_thread.Start([this, &kWriteData, &kReadData]() {
     fw::platform::I2cSlave slave(fw::platform::I2cSlave::Config{
-        .i2c = fw::platform::pins::I2c::kI2C3,
-        .sda = Pin::kPB4,
-        .scl = Pin::kPA8,
+        .i2c = config_.i2c0.i2c,
+        .sda = config_.i2c0.sda,
+        .scl = config_.i2c0.scl,
         .address = kAddress,
     });
 
@@ -331,9 +354,9 @@ TEST(I2CLoopback) {
   // timeout delay.
   fw::os::Delay(1);
   fw::platform::I2cMaster master(fw::platform::I2cMaster::Config{
-      .i2c = fw::platform::pins::I2c::kI2C1,
-      .sda = Pin::kPB9,
-      .scl = Pin::kPB8,
+      .i2c = config_.i2c1.i2c,
+      .sda = config_.i2c1.sda,
+      .scl = config_.i2c1.scl,
   });
 
   std::array<uint8_t, 2> data;
@@ -345,17 +368,12 @@ TEST(I2CLoopback) {
   EXPECT_OK(result);
 }
 
-TEST(PwmDutyCycle) {
-  constexpr Pin kPwmPin = Pin::kPA0;
-  constexpr fw::platform::pins::Timer kPwmTimer =
-      fw::platform::pins::Timer::kTIM2;
-  constexpr Pin kInputPin = Pin::kPA1;
-
+TEST_P(PeripheralTest, PwmDutyCycle) {
   constexpr size_t kNumSamples = 100000;
   constexpr size_t kErrorPercent = 10;
 
-  fw::platform::Pwm pwm(kPwmPin, kPwmTimer);
-  fw::platform::GpioInput input(kInputPin);
+  fw::platform::Pwm pwm(config_.pwm.pin, config_.pwm.tim);
+  fw::platform::GpioInput input(config_.gpio1);
 
   // No duty cycle should default to always low.
   for (size_t i = 0; i < 1000; i++) {
@@ -388,17 +406,12 @@ TEST(PwmDutyCycle) {
   }
 }
 
-TEST(PwmFrequency) {
-  constexpr Pin kPwmPin = Pin::kPA0;
-  constexpr fw::platform::pins::Timer kPwmTimer =
-      fw::platform::pins::Timer::kTIM2;
-  constexpr Pin kInputPin = Pin::kPA1;
-
+TEST_P(PeripheralTest, PwmFrequency) {
   constexpr size_t kRunMs = 100;
   constexpr size_t kErrorPercent = 5;
 
-  fw::platform::Pwm pwm(kPwmPin, kPwmTimer);
-  fw::platform::GpioInput input(kInputPin);
+  fw::platform::Pwm pwm(config_.pwm.pin, config_.pwm.tim);
+  fw::platform::GpioInput input(config_.gpio1);
   Interrupts& interrupts = Interrupts::Get();
 
   pwm.SetDutyCycle(50);
@@ -410,11 +423,11 @@ TEST(PwmFrequency) {
     fw::os::Delay(5);
 
     volatile size_t transitions = 0;
-    interrupts.AddGpioIrq(kInputPin, Interrupts::Edge::kRising,
+    interrupts.AddGpioIrq(config_.gpio1, Interrupts::Edge::kRising,
                           [&transitions]() { transitions++; });
 
     fw::os::Delay(kRunMs);
-    interrupts.RemoveGpioIrq(kInputPin);
+    interrupts.RemoveGpioIrq(config_.gpio1);
 
     const size_t freq_hz = transitions * 1000 / kRunMs;
     const size_t expected_error = frequency * kErrorPercent / 100;
@@ -425,17 +438,18 @@ TEST(PwmFrequency) {
   }
 }
 
-TEST(UartLoopback) {
+TEST_P(PeripheralTest, UartLoopback) {
   constexpr std::array<uint8_t, 5> kMsg = {'h', 'e', 'l', 'l', 'o'};
 
   Uart uart(Uart::Config{
-      .uart = fw::platform::pins::Uart::kUSART1,
-      .tx = Pin::kPA9,
-      .rx = Pin::kPA10,
-      .baud_rate = 9600,
+      .uart = config_.uart.uart,
+      .tx = config_.uart.tx,
+      .rx = config_.uart.rx,
+      .baud_rate = 4800,
   });
 
   fw::os::Thread t;
+  t.SetStackDepth(2048);
 
   t.Start([&]() {
     std::array<uint8_t, kMsg.size()> recv;
@@ -448,3 +462,4 @@ TEST(UartLoopback) {
 }
 
 }  // namespace
+}  // namespace fw::app::stm32f4

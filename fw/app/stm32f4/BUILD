@@ -4,6 +4,7 @@ package(default_visibility = ["//fw/app:__subpackages__"])
 
 cc_library(
     name = "peripheral_test_lib",
+    hdrs = ["peripheral_test.h"],
     srcs = ["peripheral_test.cc"],
     deps = [
         "//fw/os:thread",
