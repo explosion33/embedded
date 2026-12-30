@@ -15,6 +15,8 @@ class Fixture {
  public:
   virtual ~Fixture() = default;
   virtual void TestBody() {}
+  virtual void Setup() {}
+  virtual void Teardown() {}
 };
 
 namespace internal {
@@ -94,7 +96,9 @@ void RunParamTest(const typename T::Args& args) {
   std::apply(
       [](const auto&... unpacked) {
         T instance(unpacked...);
+        instance.Setup();
         instance.TestBody();
+        instance.Teardown();
       },
       args);
 }

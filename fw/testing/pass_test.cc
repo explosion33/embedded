@@ -36,4 +36,23 @@ TEST_P(Test, Test2) {
 
 REGISTER_TEST_SUITE_P(Test, 2, 3);
 
+class TestSetupTeardown : public fw::testing::Fixture {
+ public:
+  using Args = std::tuple<bool>;
+  TestSetupTeardown(bool a) : a_(a) {}
+
+  void Setup() override {
+    EXPECT_TRUE(a_);
+    a_ = false;
+  }
+  void Teardown() override { LOG() << "Teardown"; }
+
+ protected:
+  bool a_;
+};
+
+TEST_P(TestSetupTeardown, Test1) { EXPECT_FALSE(a_); }
+
+REGISTER_TEST_SUITE_P(TestSetupTeardown, true);
+
 }  // namespace
