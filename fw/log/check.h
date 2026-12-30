@@ -12,6 +12,13 @@
          : ::fw::check::internal::Voidify() & \
                ::fw::check::internal::FatalStream(__FILE__, __LINE__, #cond)
 
+#define CHECK_OK(cond)                                                \
+  if (auto res = (cond); res.IsOk()) {                                \
+  } else                                                              \
+    ::fw::check::internal::Voidify() &                                \
+        ::fw::check::internal::FatalStream(__FILE__, __LINE__, #cond) \
+            << res.CodeString() << ": "
+
 namespace fw::check::internal {
 
 // Accumulates the message for a failed CHECK. The destructor reports it through

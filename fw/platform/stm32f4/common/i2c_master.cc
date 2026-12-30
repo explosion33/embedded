@@ -54,10 +54,10 @@ lib::Status BusyWait(I2C_TypeDef* handle, FlagFunction is_flag,
       break;
     }
     if (LL_I2C_IsActiveFlag_AF(handle) > 0) {
-      return lib::Status(I2cMaster::Error::kNack);
+      return lib::InternalError(I2cMaster::Error::kNack);
     }
     if (fw::os::Millis() - start > kTimeoutMillis) {
-      return lib::Status(I2cMaster::Error::kTimeout);
+      return lib::InternalError(I2cMaster::Error::kTimeout);
     }
   }
   return lib::OkStatus();
@@ -99,7 +99,7 @@ I2cMaster::~I2cMaster() {
 void I2cMaster::CleanupError(lib::Status error) {
   if (!error.IsOk()) {
     I2C_TypeDef* handle = static_cast<I2C_TypeDef*>(handle_);
-    if (error.Code<Error>() == Error::kNack) {
+    if (error.Error<Error>() == Error::kNack) {
       LL_I2C_ClearFlag_AF(handle);
     }
     LL_I2C_GenerateStopCondition(handle);

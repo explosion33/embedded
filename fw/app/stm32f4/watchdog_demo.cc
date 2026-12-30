@@ -2,11 +2,13 @@
 #include <cstdio>
 
 #include "fw/boards/nucleo_f446re/board.h"
+#include "fw/log/check.h"
 #include "fw/log/log.h"
 #include "fw/os/main.h"
 #include "fw/os/time.h"
 #include "fw/platform/stm32f4/common/reset_flags.h"
 #include "fw/platform/stm32f4/common/watchdog.h"
+#include "lib/status.h"
 
 namespace {
 using fw::platform::ResetFlags;
@@ -28,4 +30,7 @@ void fw::os::AppMain() {
   fw::os::Delay(kTimeoutMs / 2);
   LOG_INFO_BLOCKING("Kick 2 @%dms", fw::os::Millis());
   Watchdog::Get().Kick();
+
+  // A failed check halts CPU execution. Watchdog should wake it back up.
+  CHECK_OK(lib::InternalError()) << "Test Message";
 }

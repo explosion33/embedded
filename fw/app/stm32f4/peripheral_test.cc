@@ -256,7 +256,7 @@ TEST(I2cInitializes) {
 
   const auto res = i2c.Write(0x3, {});
   EXPECT_NOT_OK(res);
-  EXPECT_EQ(res.Code<fw::platform::I2cMaster::Error>(),
+  EXPECT_EQ(res.Error<fw::platform::I2cMaster::Error>(),
             fw::platform::I2cMaster::Error::kNack);
 }
 
