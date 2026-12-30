@@ -9,7 +9,29 @@ namespace fw::platform {
 // A GPIO pin configured as a push-pull output, initially low.
 class GpioOutput : public GpioOutputInterface {
  public:
-  explicit GpioOutput(pins::Pin pin);
+  // Configures the output pin.
+  struct Config {
+    enum class Pull : uint8_t {
+      kNone,
+      kUp,
+      kDown,
+    };
+
+    enum class Type : uint8_t {
+      kPushPull,
+      kOpenDrain,
+    };
+
+    pins::Pin pin;
+    Pull pull = Pull::kNone;
+    Type type = Type::kPushPull;
+  };
+
+  explicit GpioOutput(const Config& config);
+  explicit GpioOutput(pins::Pin pin)
+      : GpioOutput(Config{
+            .pin = pin,
+        }) {}
   ~GpioOutput();
 
   // Drives the pin high when `high`, otherwise low.

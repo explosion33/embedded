@@ -47,6 +47,43 @@ TEST(DigitalGpioLoopBack) {
   EXPECT_FALSE(input.Read());
 }
 
+TEST(OutputPullDrain) {
+  constexpr Pin kOut = Pin::kPA0;
+  constexpr Pin kIn = Pin::kPA1;
+
+  GpioInput input(kIn);
+
+  // With an open drain and no-pull nothing should pull the pin back to high.
+  {
+    GpioOutput output(GpioOutput::Config{
+        .pin = kOut,
+        .pull = GpioOutput::Config::Pull::kNone,
+        .type = GpioOutput::Config::Type::kOpenDrain,
+    });
+
+    output.Set(true);
+    EXPECT_FALSE(input.Read());
+
+    output.Set(false);
+    EXPECT_FALSE(input.Read());
+  }
+
+  // An internal pull up, pulls the pin high in open drain mode.
+  {
+    GpioOutput output(GpioOutput::Config{
+        .pin = kOut,
+        .pull = GpioOutput::Config::Pull::kUp,
+        .type = GpioOutput::Config::Type::kOpenDrain,
+    });
+
+    output.Set(true);
+    EXPECT_TRUE(input.Read());
+
+    output.Set(false);
+    EXPECT_FALSE(input.Read());
+  }
+}
+
 TEST(InputPinPull) {
   constexpr Pin kOut = Pin::kPA0;
   constexpr Pin kInFloating = Pin::kPA4;
