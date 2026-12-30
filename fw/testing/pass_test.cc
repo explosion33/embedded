@@ -13,4 +13,22 @@ TEST(pass_test_test_2) {
   LOG() << "streamed " << "log " << 3;
 }
 
+class Test : public fw::testing::Fixture {
+ public:
+  using Args = std::tuple<int, int>;
+  Test(int a, int b) : a_(a), b_(b) {}
+
+ protected:
+  int a_;
+  int b_;
+};
+
+TEST_P(Test, Test1) { EXPECT_NE(a_, b_); };
+
+REGISTER_TEST_SUITE_P(Test, 1, 2);
+
+TEST_P(Test, Test2) { EXPECT_GT(b_, 0); }
+
+REGISTER_TEST_SUITE_P(Test, 2, 3);
+
 }  // namespace
