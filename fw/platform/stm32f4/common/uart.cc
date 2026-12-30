@@ -88,7 +88,7 @@ lib::Status Uart::Read(std::span<uint8_t> data) {
     while (!LL_USART_IsActiveFlag_RXNE(usart)) {
       if (LL_USART_IsActiveFlag_ORE(usart)) {
         LL_USART_ClearFlag_ORE(usart);
-        return lib::Status(Error::kOverrun);
+        return lib::InternalError(Error::kOverrun);
       }
     }
     data[i] = LL_USART_ReceiveData8(usart);

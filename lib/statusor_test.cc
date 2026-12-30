@@ -18,11 +18,11 @@ TEST(StatusorTest, ConstructsWithValue) {
 }
 
 TEST(StatusorTest, ConstructsWithError) {
-  StatusOr<uint8_t> result = []() { return Status(0x1); }();
+  StatusOr<uint8_t> result = []() { return InternalError(0x1); }();
 
   EXPECT_FALSE(result.IsOk());
   EXPECT_FALSE(result.GetStatus().IsOk());
-  EXPECT_EQ(result.GetStatus().Code(), 0x1);
+  EXPECT_EQ(result.GetStatus().Error(), 0x1);
 }
 
 }  // namespace

@@ -20,21 +20,21 @@ TEST(StatusHelpersTest, ReturnIfError) {
   }();
 
   const StatusOr<uint8_t> error_result = []() -> StatusOr<uint8_t> {
-    RETURN_IF_ERROR(Status(0x1));
-    RETURN_IF_ERROR(Status(0x2));
+    RETURN_IF_ERROR(InternalError(0x1));
+    RETURN_IF_ERROR(InternalError(0x2));
     return 0x1;
   }();
 
   EXPECT_TRUE(ok_result.IsOk());
   EXPECT_EQ(ok_result.GetValue(), 0x1);
   EXPECT_FALSE(error_result.IsOk());
-  EXPECT_EQ(error_result.GetStatus().Code(), 0x1);
+  EXPECT_EQ(error_result.GetStatus().Error(), 0x1);
 }
 
 TEST(StatusHelpersTest, AssignOrReturn) {
   const auto func = [](bool error) -> StatusOr<bool> {
     if (error) {
-      return Status(0x0);
+      return UnimplementedError();
     }
     return true;
   };

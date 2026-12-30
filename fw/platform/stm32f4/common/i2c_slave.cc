@@ -34,7 +34,7 @@ constexpr T Unwrap(std::optional<T> val) {
 lib::Status CheckBusError(I2C_TypeDef* handle) {
   if (LL_I2C_IsActiveFlag_BERR(handle) > 0) {
     LL_I2C_ClearFlag_BERR(handle);
-    return lib::Status(I2cSlave::Error::kBusError);
+    return lib::InternalError(I2cSlave::Error::kBusError);
   }
   return lib::OkStatus();
 }
@@ -42,7 +42,7 @@ lib::Status CheckBusError(I2C_TypeDef* handle) {
 // Checks if more than `timeout_millis` have elapsed since `start_millis`.
 lib::Status CheckTimeout(size_t start_millis, size_t timeout_millis) {
   if (fw::os::Millis() - start_millis > timeout_millis) {
-    return lib::Status(I2cSlave::Error::kTimeout);
+    return lib::InternalError(I2cSlave::Error::kTimeout);
   }
   return lib::OkStatus();
 }

@@ -14,7 +14,7 @@ namespace {
 
 TEST(TestStatusHelpersTest, Expect) {
   EXPECT_OK(OkStatus()) << "Error Message";
-  EXPECT_NOT_OK(Status(0x0)) << "Error Message";
+  EXPECT_NOT_OK(TimeoutError()) << "Error Message";
 }
 
 TEST(TestStatusHelpersTest, Assert) {
