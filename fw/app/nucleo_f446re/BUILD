@@ -23,6 +23,7 @@ cc_fw_app(
 
 cc_fw_test(
     name = "peripheral_test",
+    srcs = ["peripheral_test.cc"],
     board = "//fw/boards/nucleo_f446re",
     deps = [
         "//fw/app/stm32f4:peripheral_test_lib",

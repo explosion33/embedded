@@ -1,7 +1,12 @@
 #pragma once
 
+#include <array>
+#include <cstddef>
+#include <tuple>
+
 #include "fw/platform/stm32f4/common/pin_map.h"
 #include "fw/testing/test.h"
+
 namespace fw::app::stm32f4 {
 
 class PeripheralTest : public fw::testing::Fixture {

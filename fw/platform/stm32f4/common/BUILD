@@ -176,6 +176,7 @@ alias(
         no_match_error = "//fw/platform/stm32f4 has no pin map for this target platform",
     ),
     target_compatible_with = TARGET_COMPATIBLE_WITH,
+    visibility = ["//visibility:public"],
 )
 
 cc_library(
