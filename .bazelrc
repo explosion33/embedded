@@ -4,3 +4,4 @@ common --repo_env=BAZEL_COMPILER=clang
 
 build --cxxopt=-std=c++23
 build --host_cxxopt=-std=c++23
+build --per_file_copt=+.*,-external/.*@-Wunused-result,-Werror=unused-result

@@ -6,7 +6,7 @@
 namespace lib {
 
 // Stores the status of an operation. Either "OK" or an error value.
-class Status {
+class [[nodiscard]] Status {
  public:
   // Enumerates the code or "type" of the status return.
   enum class StatusCode : uint8_t {

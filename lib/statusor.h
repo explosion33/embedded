@@ -8,7 +8,7 @@ namespace lib {
 
 // Stores eitther a Status or a returned Type.
 template <typename T>
-class StatusOr {
+class [[nodiscard]] StatusOr {
  public:
   template <typename U = T>
   StatusOr(U&& value) : status_(OkStatus()), value_(std::move(value)) {}
