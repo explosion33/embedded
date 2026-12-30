@@ -14,10 +14,9 @@ class TestSuite : public TestSuiteInterface {
   TestSuite() = default;
   ~TestSuite();
 
-  // Runs the provided test, a test returns true on pass false if not, and gets
-  // an injected logging function. Returns the test status.
-  bool RunTest(std::string_view name,
-               std::function<void(TestSuiteInterface&)> test);
+  // Runs the provided test and reports its result to the harness. Returns true
+  // if the test passed.
+  bool RunTest(std::string_view name, std::function<void()> test);
 
   // Logs a message on the test harness.
   static void Log(std::string_view msg);

@@ -11,6 +11,8 @@ TEST(pass_test_test_2) {
   LOG() << "log 1";
   LOG() << "log 2";
   LOG() << "streamed " << "log " << 3;
+
+  []() { LOG() << "inside lambda"; }();
 }
 
 class Test : public fw::testing::Fixture {
@@ -27,7 +29,10 @@ TEST_P(Test, Test1) { EXPECT_NE(a_, b_); };
 
 REGISTER_TEST_SUITE_P(Test, 1, 2);
 
-TEST_P(Test, Test2) { EXPECT_GT(b_, 0); }
+TEST_P(Test, Test2) {
+  EXPECT_GT(b_, 0);
+  []() { LOG() << "inside lambda"; }();
+}
 
 REGISTER_TEST_SUITE_P(Test, 2, 3);
 
