@@ -18,7 +18,7 @@ namespace internal {
   } while (false)
 
 #define ASSIGN_OR_RETURN(variable, expr)              \
-  const StatusOr CONCAT(_expr, __LINE__) = expr;      \
+  const lib::StatusOr CONCAT(_expr, __LINE__) = expr; \
   if (!CONCAT(_expr, __LINE__).IsOk()) [[unlikely]] { \
     return CONCAT(_expr, __LINE__).GetStatus();       \
   }                                                   \

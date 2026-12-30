@@ -88,6 +88,10 @@ cc_library(
     implementation_deps = [
         ":ll",
         ":ll_helpers",
+        "//fw/os:time",
+        "//lib:status",
+        "//lib:statusor",
+        "//lib:status_helpers",
     ],
     target_compatible_with = TARGET_COMPATIBLE_WITH,
     visibility = ["//visibility:public"],

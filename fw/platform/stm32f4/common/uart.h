@@ -17,6 +17,7 @@ class Uart : public UartInterface {
  public:
   enum class Error : uint8_t {
     kOverrun,
+    kTimeout,
   };
 
   // Configuration for one uart peripheral.
