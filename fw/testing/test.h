@@ -7,7 +7,6 @@
 
 #include "fw/log/failure_stream.h"
 #include "fw/testing/test_suite.h"
-#include "fw/testing/test_suite_interface.h"
 
 namespace fw::testing {
 
@@ -15,15 +14,18 @@ namespace fw::testing {
 class Fixture {
  public:
   virtual ~Fixture() = default;
-  virtual void TestBody(TestSuiteInterface& _handle) {}
+  virtual void TestBody() {}
 };
 
 namespace internal {
 
+// Gets the Test Suite for this run.
+TestSuite& GetTestSuite();
+
 // Defines the data needed to run a test.
 struct Test {
   std::string name;
-  std::function<void(TestSuiteInterface&)> fn;
+  std::function<void()> fn;
 };
 
 // Gets a vector of all registered tests.
@@ -42,7 +44,7 @@ template <typename F>
 class ParamRegistry {
  public:
   using Args = typename F::Args;
-  using Runner = void (*)(TestSuiteInterface&, const Args&);
+  using Runner = void (*)(const Args&);
 
   // Gets the static copy of this regsitry.
   static ParamRegistry& Get() {
@@ -77,11 +79,9 @@ class ParamRegistry {
 
   // Helper function to install a test in the global test registry.
   void Install(const ParamTest& test, size_t i) {
-    GetTests().push_back(new Test{
-        test.name + "/" + std::to_string(i),
-        [runner = test.runner, args = args_[i]](TestSuiteInterface& handle) {
-          runner(handle, args);
-        }});
+    GetTests().push_back(
+        new Test{test.name + "/" + std::to_string(i),
+                 [runner = test.runner, args = args_[i]]() { runner(args); }});
   }
 
   std::vector<ParamTest> tests_;
@@ -90,11 +90,11 @@ class ParamRegistry {
 
 // Constructs `T` in place from a tuple of arguments and runs its body.
 template <typename T>
-void RunParamTest(TestSuiteInterface& handle, const typename T::Args& args) {
+void RunParamTest(const typename T::Args& args) {
   std::apply(
-      [&handle](const auto&... unpacked) {
+      [](const auto&... unpacked) {
         T instance(unpacked...);
-        instance.TestBody(handle);
+        instance.TestBody();
       },
       args);
 }
@@ -111,22 +111,22 @@ struct ReturnFailure {
 }  // namespace internal
 
 #define TEST(name)                                              \
-  void name(fw::testing::TestSuiteInterface&);                  \
+  void name();                                                  \
   static fw::testing::internal::TestRegisterer register_##name( \
-      new fw::testing::internal::Test{#name, &name});           \
-  void name(fw::testing::TestSuiteInterface& _handle)
+      new fw::testing::internal::Test{#name, name});            \
+  void name()
 
-#define TEST_P(fixture, name)                                         \
-  class fixture##_##name : public fixture {                           \
-   public:                                                            \
-    using fixture::fixture;                                           \
-    void TestBody(fw::testing::TestSuiteInterface& _handle) override; \
-  };                                                                  \
-  [[maybe_unused]] static const bool register_##fixture##_##name =    \
-      fw::testing::internal::ParamRegistry<fixture>::Get().AddTest(   \
-          #fixture "." #name,                                         \
-          &fw::testing::internal::RunParamTest<fixture##_##name>);    \
-  void fixture##_##name::TestBody(fw::testing::TestSuiteInterface& _handle)
+#define TEST_P(fixture, name)                                       \
+  class fixture##_##name : public fixture {                         \
+   public:                                                          \
+    using fixture::fixture;                                         \
+    void TestBody() override;                                       \
+  };                                                                \
+  [[maybe_unused]] static const bool register_##fixture##_##name =  \
+      fw::testing::internal::ParamRegistry<fixture>::Get().AddTest( \
+          #fixture "." #name,                                       \
+          &fw::testing::internal::RunParamTest<fixture##_##name>);  \
+  void fixture##_##name::TestBody()
 
 #define FW_TEST_CONCAT_IMPL(a, b) a##b
 #define FW_TEST_CONCAT(a, b) FW_TEST_CONCAT_IMPL(a, b)
@@ -137,16 +137,16 @@ struct ReturnFailure {
       fw::testing::internal::ParamRegistry<fixture>::Get().AddArgs(  \
           fixture::Args{__VA_ARGS__})
 
-#define LOG() _handle.Log()
+#define LOG() fw::testing::internal::GetTestSuite().Log()
 
-#define ASSERT_TRUE(cond)                             \
-  switch (0)                                          \
-  case 0:                                             \
-  default:                                            \
-    if (cond) {                                       \
-    } else                                            \
-      return _handle.FailTest(),                      \
-             fw::testing::internal::ReturnFailure() = \
+#define ASSERT_TRUE(cond)                                      \
+  switch (0)                                                   \
+  case 0:                                                      \
+  default:                                                     \
+    if (cond) {                                                \
+    } else                                                     \
+      return fw::testing::internal::GetTestSuite().FailTest(), \
+             fw::testing::internal::ReturnFailure() =          \
                  fw::log::FailureStream(__FILE__, __LINE__, #cond)
 
 #define ASSERT_FALSE(cond) ASSERT_TRUE(!cond)
@@ -157,14 +157,14 @@ struct ReturnFailure {
 #define ASSERT_GT(first, second) ASSERT_TRUE(first > second)
 #define ASSERT_GE(first, second) ASSERT_TRUE(first >= second)
 
-#define EXPECT_TRUE(cond) \
-  switch (0)              \
-  case 0:                 \
-  default:                \
-    if (cond) {           \
-    } else                \
-      _handle.FailTest(), \
-          _handle.Log()   \
+#define EXPECT_TRUE(cond)                               \
+  switch (0)                                            \
+  case 0:                                               \
+  default:                                              \
+    if (cond) {                                         \
+    } else                                              \
+      fw::testing::internal::GetTestSuite().FailTest(), \
+          fw::testing::internal::GetTestSuite().Log()   \
               << fw::log::FailureStream(__FILE__, __LINE__, #cond).Text()
 
 #define EXPECT_FALSE(cond) EXPECT_TRUE(!cond)

@@ -43,10 +43,9 @@ TestSuite::~TestSuite() {
 
 void TestSuite::Log(std::string_view msg) { MessageImpl(kTestMsg, msg); }
 
-bool TestSuite::RunTest(std::string_view name,
-                        std::function<void(TestSuiteInterface&)> test) {
+bool TestSuite::RunTest(std::string_view name, std::function<void()> test) {
   MessageImpl(kTestStart, name);
-  test(*this);
+  test();
   const bool result = !failure_;
   failure_ = false;
   ran_ = true;
