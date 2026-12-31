@@ -1,5 +1,7 @@
 #pragma once
 
+#include <array>
+#include <cstddef>
 #include <cstdint>
 #include <optional>
 
@@ -32,8 +34,13 @@ class Adc : public AdcInterface {
   // Gets the cached VDDA, measuring it if there is none. `mutex_` must be held.
   static lib::StatusOr<float> GetVddaLocked();
 
-  // Guards `vdda_` and the registers of every ADC, since they share a common
-  // block.
+  // Gets the number of Adc objects using `adc`. `mutex_` must be held.
+  static size_t& GetUsage(pins::Adc adc) {
+    return adc_usage_[magic_enum::enum_index(adc).value()];
+  }
+
+  // Guards `vdda_`, `adc_usage_` and the registers of every ADC, since they
+  // share a common block.
   inline static os::Mutex mutex_;
 
   // The last measured VDDA in volts, if any.
@@ -50,6 +57,10 @@ class Adc : public AdcInterface {
 
   // The pin lock for this ADC pin.
   PinLock<pins::Pin>::Lock lock_;
+
+  // Tracks the usage of each ADC across pins. Used to shutdown unused ADCs.
+  inline static std::array<size_t, magic_enum::enum_count<pins::Adc>()>
+      adc_usage_{};
 };
 
 }  // namespace fw::platform
