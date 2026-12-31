@@ -256,6 +256,31 @@ cc_library(
 )
 
 cc_library(
+    name = "dac",
+    srcs = ["dac.cc"],
+    hdrs = ["dac.h"],
+    implementation_deps = [
+        ":adc",
+        ":ll",
+        ":ll_helpers",
+        "//fw/log:check",
+        "//lib:status_helpers",
+    ],
+    # Some boards have no DAC. So we restrictively link this target.
+    # TODO: This should probably be restricted at the LL access in the .cc
+    target_compatible_with = TARGET_COMPATIBLE_WITH + ["//fw/platform/constraints:stm32f446"],
+    visibility = ["//visibility:public"],
+    deps = [
+        ":pin_map",
+        "//fw/os:mutex",
+        "//fw/platform/common:dac_interface",
+        "//fw/platform/common:pin_lock",
+        "//lib:status",
+        "//lib:statusor",
+    ],
+)
+
+cc_library(
     name = "watchdog",
     srcs = ["watchdog.cc"],
     hdrs = ["watchdog.h"],

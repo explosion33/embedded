@@ -38,6 +38,15 @@ cc_library(
 )
 
 cc_library(
+    name = "dac_interface",
+    hdrs = ["dac_interface.h"],
+    deps = [
+        "//lib:status",
+        "//lib:statusor",
+    ],
+)
+
+cc_library(
     name = "pwm_interface",
     hdrs = ["pwm_interface.h"],
     deps = [],

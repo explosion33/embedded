@@ -27,6 +27,12 @@ cc_fw_test(
     board = "//fw/boards/nucleo_f446re",
     deps = [
         "//fw/app/stm32f4:peripheral_test_lib",
+        "//fw/os:time",
+        "//fw/platform/stm32f4/common:adc",
+        "//fw/platform/stm32f4/common:dac",
+        "//fw/platform/stm32f4/common:pin_map",
+        "//fw/testing:test",
+        "//lib:test_status_helpers",
     ],
 )
 

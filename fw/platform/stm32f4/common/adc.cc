@@ -3,6 +3,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <mutex>
+#include <utility>
 
 #include "fw/log/check.h"
 #include "fw/os/time.h"
@@ -155,22 +156,31 @@ lib::StatusOr<float> Adc::Read() {
   return static_cast<float>(count) * vdda / kMaxCount;
 }
 
-lib::StatusOr<float> Adc::GetVdda() {
+lib::StatusOr<float> Adc::GetSharedVdda() {
   const std::lock_guard lock(mutex_);
   return GetVddaLocked();
 }
 
-lib::Status Adc::RefreshVdda() {
+lib::Status Adc::RefreshSharedVdda() {
   const std::lock_guard lock(mutex_);
-  ASSIGN_OR_RETURN(vdda_, MeasureVdda());
-  return lib::OkStatus();
+  return RefreshVddaLocked();
 }
 
 lib::StatusOr<float> Adc::GetVddaLocked() {
   if (!vdda_.has_value()) {
-    ASSIGN_OR_RETURN(vdda_, MeasureVdda());
+    RETURN_IF_ERROR(RefreshVddaLocked());
   }
   return vdda_.value();
+}
+
+lib::Status Adc::RefreshVddaLocked() {
+  lib::StatusOr<float> vdda = MeasureVdda();
+  // Without any Adc objects, nothing else would turn ADC1 back off.
+  if (GetUsage(pins::Adc::kADC1) == 0) {
+    LL_ADC_Disable(internal::GetLLAdc(pins::Adc::kADC1));
+  }
+  ASSIGN_OR_RETURN(vdda_, std::move(vdda));
+  return lib::OkStatus();
 }
 
 }  // namespace fw::platform
