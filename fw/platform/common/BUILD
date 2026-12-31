@@ -29,6 +29,15 @@ cc_library(
 )
 
 cc_library(
+    name = "adc_interface",
+    hdrs = ["adc_interface.h"],
+    deps = [
+        "//lib:status",
+        "//lib:statusor",
+    ],
+)
+
+cc_library(
     name = "pwm_interface",
     hdrs = ["pwm_interface.h"],
     deps = [],

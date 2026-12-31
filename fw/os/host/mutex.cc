@@ -35,8 +35,8 @@ bool Mutex::TryLockFor(size_t millis) {
 void Mutex::Unlock() {
   CHECK(locked_);
   std::timed_mutex* mutex = static_cast<std::timed_mutex*>(handle_);
-  mutex->unlock();
   locked_ = false;
+  mutex->unlock();
 }
 
 }  // namespace fw::os

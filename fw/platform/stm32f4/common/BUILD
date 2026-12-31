@@ -233,6 +233,29 @@ cc_library(
 )
 
 cc_library(
+    name = "adc",
+    srcs = ["adc.cc"],
+    hdrs = ["adc.h"],
+    implementation_deps = [
+        ":ll",
+        ":ll_helpers",
+        "//fw/log:check",
+        "//fw/os:time",
+        "//lib:status_helpers",
+    ],
+    target_compatible_with = TARGET_COMPATIBLE_WITH,
+    visibility = ["//visibility:public"],
+    deps = [
+        ":pin_map",
+        "//fw/os:mutex",
+        "//fw/platform/common:adc_interface",
+        "//fw/platform/common:pin_lock",
+        "//lib:status",
+        "//lib:statusor",
+    ],
+)
+
+cc_library(
     name = "watchdog",
     srcs = ["watchdog.cc"],
     hdrs = ["watchdog.h"],

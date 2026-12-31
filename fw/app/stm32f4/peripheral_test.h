@@ -31,7 +31,12 @@ class PeripheralTest : public fw::testing::Fixture {
       fw::platform::pins::Timer tim;
     };
 
-    // Generic GPIO pins used for IO, PWM, and Interrupts. Must be tied
+    struct Adc {
+      fw::platform::pins::Pin pin;
+      fw::platform::pins::Adc adc;
+    };
+
+    // Generic GPIO pins used for IO, PWM, ADC, and Interrupts. Must be tied
     // together.
     fw::platform::pins::Pin gpio0;
     fw::platform::pins::Pin gpio1;
@@ -54,6 +59,10 @@ class PeripheralTest : public fw::testing::Fixture {
 
     // A PWM pin and peripheral.
     Pwm pwm;
+
+    // An ADC pin and peripheral. The pin must be `gpio1`, which gets driven
+    // through `gpio0`.
+    Adc adc;
   };
 
   using Args = std::tuple<Config>;

@@ -8,6 +8,7 @@
 #include "fw/os/mutex.h"
 #include "fw/os/thread.h"
 #include "fw/os/time.h"
+#include "fw/platform/stm32f4/common/adc.h"
 #include "fw/platform/stm32f4/common/gpio_input.h"
 #include "fw/platform/stm32f4/common/gpio_output.h"
 #include "fw/platform/stm32f4/common/i2c_master.h"
@@ -22,6 +23,7 @@
 namespace fw::app::stm32f4 {
 namespace {
 
+using fw::platform::Adc;
 using fw::platform::GpioInput;
 using fw::platform::GpioOutput;
 using fw::platform::Interrupts;
@@ -398,6 +400,73 @@ TEST_P(PeripheralTest, PwmFrequency) {
     EXPECT_GE(freq_hz, frequency - expected_error)
         << freq_hz << " " << frequency;
   }
+}
+
+TEST_P(PeripheralTest, AdcVdda) {
+  Adc adc(config_.adc.pin, config_.adc.adc);
+  ASSERT_OK(adc.RefreshVdda());
+  ASSERT_OK_AND_ASSIGN(const float vdda, adc.GetVdda());
+  LOG() << "VDDA: " << static_cast<size_t>(vdda * 1000) << " mV.";
+
+  // STM32s run from a 3.3V supply by default.
+  EXPECT_GE(vdda, 3.1F);
+  EXPECT_LE(vdda, 3.5F);
+
+  // Without a refresh the value should not change.
+  for (size_t i = 0; i < 10; i++) {
+    ASSERT_OK_AND_HOLDS(adc.GetVdda(), vdda);
+  }
+}
+
+TEST_P(PeripheralTest, AdcReadsPin) {
+  constexpr float kErrorVolts = 0.05F;
+
+  GpioOutput output(config_.gpio0);
+  Adc adc(config_.adc.pin, config_.adc.adc);
+  ASSERT_OK_AND_ASSIGN(const float vdda, adc.GetVdda());
+
+  for (size_t i = 0; i < 10; i++) {
+    output.Set(true);
+    fw::os::Delay(1);
+    ASSERT_OK_AND_ASSIGN(const float high, adc.Read());
+    EXPECT_GE(high, vdda - kErrorVolts) << static_cast<size_t>(high * 1000);
+
+    output.Set(false);
+    fw::os::Delay(1);
+    ASSERT_OK_AND_ASSIGN(const float low, adc.Read());
+    EXPECT_LE(low, kErrorVolts) << static_cast<size_t>(low * 1000);
+  }
+}
+
+// VDDA is measured on ADC1, so measuring it must not disturb pin reads on
+// another thread.
+TEST_P(PeripheralTest, AdcSharedAcrossThreads) {
+  constexpr size_t kReads = 200;
+  constexpr float kErrorVolts = 0.05F;
+
+  GpioOutput output(config_.gpio0);
+  output.Set(false);
+  Adc adc(config_.adc.pin, config_.adc.adc);
+
+  fw::os::Thread t;
+  t.SetStackDepth(2048);
+  t.Start([&adc]() {
+    for (size_t i = 0; i < kReads; i++) {
+      ASSERT_OK(adc.RefreshVdda());
+      ASSERT_OK_AND_ASSIGN(const float vdda, adc.GetVdda());
+      EXPECT_GE(vdda, 3.1F);
+      EXPECT_LE(vdda, 3.5F);
+    }
+  });
+
+  for (size_t i = 0; i < kReads; i++) {
+    const auto low = adc.Read();
+    EXPECT_OK(low);
+    if (low.IsOk()) {
+      EXPECT_LE(low.GetValue(), kErrorVolts);
+    }
+  }
+  t.Join();
 }
 
 TEST_P(PeripheralTest, UartLoopback) {

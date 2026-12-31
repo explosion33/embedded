@@ -293,6 +293,44 @@ inline TIM_TypeDef* GetLLTimer(pins::Timer timer) {
   CHECK(false);
 }
 
+// Gets the LL ADC type definition from the provided adc.
+inline ADC_TypeDef* GetLLAdc(pins::Adc adc) {
+  switch (std::to_underlying(adc)) {
+#ifdef ADC1
+    case 1:
+      return ADC1;
+#endif
+#ifdef ADC2
+    case 2:
+      return ADC2;
+#endif
+#ifdef ADC3
+    case 3:
+      return ADC3;
+#endif
+  }
+  CHECK(false);
+}
+
+// Gets the LL ADC clock mask for the provided adc.
+inline uint32_t GetLLAdcClock(pins::Adc adc) {
+  switch (std::to_underlying(adc)) {
+#ifdef ADC1
+    case 1:
+      return LL_APB2_GRP1_PERIPH_ADC1;
+#endif
+#ifdef ADC2
+    case 2:
+      return LL_APB2_GRP1_PERIPH_ADC2;
+#endif
+#ifdef ADC3
+    case 3:
+      return LL_APB2_GRP1_PERIPH_ADC3;
+#endif
+  }
+  CHECK(false);
+}
+
 // Gets the counter resolution (bitwidth) for the provided timer.
 constexpr size_t GetTimerResolution(pins::Timer timer) {
   switch (std::to_underlying(timer)) {
