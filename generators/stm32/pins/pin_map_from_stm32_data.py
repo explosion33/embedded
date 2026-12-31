@@ -11,6 +11,8 @@ PORT_PIN_REGEX = re.compile(r"^P(?P<port>\w)(?P<pin>\d+).*$")
 UART_REGEX = re.compile(r"^U(S|)ART(?P<idx>\d+)$")
 I2C_REGEX = re.compile(r"^I2C(?P<idx>\d+)$")
 TIMER_REGEX = re.compile(r"^TIM(?P<idx>\d+)$")
+ADC_REGEX = re.compile(r"^ADC(?P<idx>\d+)$")
+ADC_CHANNEL_REGEX = re.compile(r"^IN(?P<channel>\d+)$")
 
 
 def get_enum_name(pin_name: str):
@@ -78,6 +80,19 @@ class Timer:
     pins: list[EnumValue]  # value is AF.
 
 
+@dataclasses.dataclass
+class Adc:
+    enum: EnumValue
+    pins: list[EnumValue]  # value is the ADC input channel.
+
+
+def _get_af_pin(pin: stm32_data_parser.Stm32Data.PeripheralPin) -> EnumValue:
+    """Gets the pin enum paired with the AF that routes it to its peripheral."""
+    if pin.af is None:
+        raise click.ClickException(f"Expected an AF for pin '{pin.pin}' ({pin.signal}), got none.")
+    return EnumValue(get_enum_name(pin.pin), pin.af)
+
+
 def _parse_i2cs(data: stm32_data_parser.Stm32Data) -> list[I2c]:
     i2cs: list[I2c] = []
     for i2c in data.get_peripherals("i2c"):
@@ -89,9 +104,9 @@ def _parse_i2cs(data: stm32_data_parser.Stm32Data) -> list[I2c]:
 
         for pin in i2c.pins:
             if pin.signal == "SDA":
-                entry.sda_pins.append(EnumValue(get_enum_name(pin.pin), pin.af))
+                entry.sda_pins.append(_get_af_pin(pin))
             if pin.signal == "SCL":
-                entry.scl_pins.append(EnumValue(get_enum_name(pin.pin), pin.af))
+                entry.scl_pins.append(_get_af_pin(pin))
 
         if len(entry.sda_pins) == 0:
             raise click.ClickException(f"Expected at least 1 SDA pin for {i2c.name}, got 0.")
@@ -116,9 +131,9 @@ def _parse_uarts(data: stm32_data_parser.Stm32Data) -> list[Uart]:
 
         for pin in uart.pins:
             if pin.signal == "TX":
-                entry.tx_pins.append(EnumValue(get_enum_name(pin.pin), pin.af))
+                entry.tx_pins.append(_get_af_pin(pin))
             if pin.signal == "RX":
-                entry.rx_pins.append(EnumValue(get_enum_name(pin.pin), pin.af))
+                entry.rx_pins.append(_get_af_pin(pin))
 
         if len(entry.tx_pins) == 0:
             raise click.ClickException(f"Expected at least 1 TX pin for {uart.name}, got 0.")
@@ -141,7 +156,7 @@ def _parse_timers(data: stm32_data_parser.Stm32Data) -> list[Timer]:
         entry = Timer(EnumValue(f"k{timer.name}", idx), [])
 
         for pin in timer.pins:
-            pin_enum = EnumValue(get_enum_name(pin.pin), pin.af)
+            pin_enum = _get_af_pin(pin)
             if pin_enum not in entry.pins:
                 entry.pins.append(pin_enum)
 
@@ -149,6 +164,29 @@ def _parse_timers(data: stm32_data_parser.Stm32Data) -> list[Timer]:
             timers.append(entry)
 
     return timers
+
+
+def _parse_adcs(data: stm32_data_parser.Stm32Data) -> list[Adc]:
+    """Parses all ADCs into their enum equivalents, and the channel of each input pin."""
+    adcs: list[Adc] = []
+    for adc in data.get_peripherals("adc"):
+        match = re.search(ADC_REGEX, adc.name)
+        if not match:
+            raise click.ClickException(f"Got unexpected adc name: '{adc.name}'")
+        idx = int(match.group("idx"))
+        entry = Adc(EnumValue(f"k{adc.name}", idx), [])
+
+        for pin in adc.pins:
+            channel = re.search(ADC_CHANNEL_REGEX, pin.signal)
+            if channel:
+                entry.pins.append(EnumValue(get_enum_name(pin.pin), int(channel.group("channel"))))
+
+        if len(entry.pins) == 0:
+            raise click.ClickException(f"Expected at least 1 input pin for {adc.name}, got 0.")
+
+        adcs.append(entry)
+
+    return adcs
 
 
 def _parse_pins(data: stm32_data_parser.Stm32Data) -> tuple[list[Pin], list[EnumValue]]:
@@ -188,6 +226,7 @@ def main(
     uarts = _parse_uarts(data)
     i2cs = _parse_i2cs(data)
     timers = _parse_timers(data)
+    adcs = _parse_adcs(data)
 
     content_h = j2_h_template.render(
         namespace=namespace,
@@ -196,6 +235,7 @@ def main(
         uarts=uarts,
         i2cs=i2cs,
         timers=timers,
+        adcs=adcs,
     )
     output_h.write_text(content_h)
 

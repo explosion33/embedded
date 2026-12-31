@@ -82,6 +82,27 @@ class TestStm32Data(unittest.TestCase):
         self.assertEqual(data.get_peripherals("usart"), [usart1])
         self.assertEqual(data.get_peripherals("spi"), [])
 
+    def test_get_peripherals_analog(self):
+        data = _with_core(
+            {
+                "peripherals": [
+                    {
+                        "name": "ADC1",
+                        "registers": {"kind": "adc"},
+                        "pins": [{"pin": "PA0", "signal": "IN0"}],
+                    },
+                    {"name": "ADC1_COMMON", "registers": {"kind": "adccommon"}},
+                ]
+            }
+        )
+
+        adc1 = stm32_data_parser.Stm32Data.Peripheral(
+            name="ADC1",
+            kind="adc",
+            pins=[stm32_data_parser.Stm32Data.PeripheralPin(pin="PA0", signal="IN0", af=None)],
+        )
+        self.assertEqual(data.get_peripherals("adc"), [adc1])
+
     def test_get_peripherals_malformed(self):
         with self.assertRaises(ValueError):
             _with_core({"peripherals": [{"registers": {"kind": "usart"}}]}).get_peripherals()

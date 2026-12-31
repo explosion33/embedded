@@ -60,5 +60,21 @@ TEST(PinMapStm32Data, Timer) {
   EXPECT_EQ(GetTimerAf(Timer::kTIM3, Pin::kPC10), std::nullopt);
 }
 
+TEST(PinMapStm32Data, StableAdcValue) {
+  // The shared ADC123_COMMON block is not an ADC.
+  EXPECT_EQ(magic_enum::enum_count<Adc>(), 2);
+  EXPECT_EQ(static_cast<size_t>(Adc::kADC1), 1);
+  EXPECT_EQ(static_cast<size_t>(Adc::kADC2), 2);
+}
+
+TEST(PinMapStm32Data, AdcChannel) {
+  EXPECT_EQ(GetAdcChannel(Adc::kADC1, Pin::kPC0), 10);
+  EXPECT_EQ(GetAdcChannel(Adc::kADC1, Pin::kPC1), 11);
+  EXPECT_EQ(GetAdcChannel(Adc::kADC1, Pin::kPC10), std::nullopt);
+
+  EXPECT_EQ(GetAdcChannel(Adc::kADC2, Pin::kPC0), 10);
+  EXPECT_EQ(GetAdcChannel(Adc::kADC2, Pin::kPC1), std::nullopt);
+}
+
 }  // namespace
 }  // namespace generators::pins
