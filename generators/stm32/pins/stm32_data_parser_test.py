@@ -92,6 +92,11 @@ class TestStm32Data(unittest.TestCase):
                         "pins": [{"pin": "PA0", "signal": "IN0"}],
                     },
                     {"name": "ADC1_COMMON", "registers": {"kind": "adccommon"}},
+                    {
+                        "name": "DAC1",
+                        "registers": {"kind": "dac"},
+                        "pins": [{"pin": "PA4", "signal": "OUT1"}],
+                    },
                 ]
             }
         )
@@ -101,7 +106,13 @@ class TestStm32Data(unittest.TestCase):
             kind="adc",
             pins=[stm32_data_parser.Stm32Data.PeripheralPin(pin="PA0", signal="IN0", af=None)],
         )
+        dac1 = stm32_data_parser.Stm32Data.Peripheral(
+            name="DAC1",
+            kind="dac",
+            pins=[stm32_data_parser.Stm32Data.PeripheralPin(pin="PA4", signal="OUT1", af=None)],
+        )
         self.assertEqual(data.get_peripherals("adc"), [adc1])
+        self.assertEqual(data.get_peripherals("dac"), [dac1])
 
     def test_get_peripherals_malformed(self):
         with self.assertRaises(ValueError):

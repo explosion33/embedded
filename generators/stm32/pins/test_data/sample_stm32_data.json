@@ -156,6 +156,25 @@
               "signal": "IN10"
             }
           ]
+        },
+        {
+          "name": "DAC1",
+          "address": 1073771520,
+          "registers": {
+            "kind": "dac",
+            "version": "v2",
+            "block": "DAC"
+          },
+          "pins": [
+            {
+              "pin": "PC0",
+              "signal": "OUT1"
+            },
+            {
+              "pin": "PC1",
+              "signal": "OUT2"
+            }
+          ]
         }
       ],
       "pins": [
