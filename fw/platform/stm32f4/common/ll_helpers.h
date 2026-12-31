@@ -331,6 +331,29 @@ inline uint32_t GetLLAdcClock(pins::Adc adc) {
   CHECK(false);
 }
 
+// Gets the LL DAC type definition from the provided dac. Returns auto since
+// DAC_TypeDef is not defined for chips without a DAC.
+inline auto GetLLDac(pins::Dac dac) {
+  switch (std::to_underlying(dac)) {
+#ifdef DAC1
+    case 1:
+      return DAC1;
+#endif
+  }
+  CHECK(false);
+}
+
+// Gets the LL DAC clock mask for the provided dac.
+inline uint32_t GetLLDacClock(pins::Dac dac) {
+  switch (std::to_underlying(dac)) {
+#ifdef DAC1
+    case 1:
+      return LL_APB1_GRP1_PERIPH_DAC1;
+#endif
+  }
+  CHECK(false);
+}
+
 // Gets the counter resolution (bitwidth) for the provided timer.
 constexpr size_t GetTimerResolution(pins::Timer timer) {
   switch (std::to_underlying(timer)) {

@@ -27,12 +27,20 @@ class Adc : public AdcInterface {
   ~Adc();
 
   lib::StatusOr<float> Read() override;
-  lib::StatusOr<float> GetVdda() override;
-  lib::Status RefreshVdda() override;
+  lib::StatusOr<float> GetVdda() override { return GetSharedVdda(); }
+  lib::Status RefreshVdda() override { return RefreshSharedVdda(); }
+
+  // The same as `GetVdda` and `RefreshVdda`, for use without an Adc object. The
+  // whole chip shares one VDDA, so these share the same cached value.
+  static lib::StatusOr<float> GetSharedVdda();
+  static lib::Status RefreshSharedVdda();
 
  private:
   // Gets the cached VDDA, measuring it if there is none. `mutex_` must be held.
   static lib::StatusOr<float> GetVddaLocked();
+
+  // Measures and caches VDDA. `mutex_` must be held.
+  static lib::Status RefreshVddaLocked();
 
   // Gets the number of Adc objects using `adc`. `mutex_` must be held.
   static size_t& GetUsage(pins::Adc adc) {
