@@ -74,3 +74,17 @@ cc_test(
         "@googletest//:gtest_main",
     ],
 )
+
+cc_library(
+    name = "bit_utilities",
+    hdrs = ["bit_utilities.h"],
+)
+
+cc_test(
+    name = "bit_utilities_test",
+    srcs = ["bit_utilities_test.cc"],
+    deps = [
+        ":bit_utilities",
+        "@googletest//:gtest_main",
+    ],
+)
