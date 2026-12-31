@@ -125,11 +125,23 @@ Adc::Adc(pins::Pin pin, pins::Adc adc) : pin_(pin), adc_(adc), lock_(pin) {
       .Pull = LL_GPIO_PULL_NO,
   };
   LL_GPIO_Init(internal::GetLLPort(port), &gpio_init);
+
+  const std::lock_guard lock(mutex_);
+  // Every object also uses ADC1, to measure VDDA.
+  GetUsage(adc_)++;
+  GetUsage(pins::Adc::kADC1)++;
 }
 
-// The ADC is left on, since other Adc objects may still be using it.
-// TODO: track ADC usage and disable once unsued.
-Adc::~Adc() { internal::ResetPin(pin_); }
+Adc::~Adc() {
+  internal::ResetPin(pin_);
+
+  const std::lock_guard lock(mutex_);
+  for (const pins::Adc adc : {adc_, pins::Adc::kADC1}) {
+    if (--GetUsage(adc) == 0) {
+      LL_ADC_Disable(internal::GetLLAdc(adc));
+    }
+  }
+}
 
 lib::StatusOr<float> Adc::Read() {
   const std::lock_guard lock(mutex_);
