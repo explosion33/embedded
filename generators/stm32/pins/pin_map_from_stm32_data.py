@@ -13,6 +13,8 @@ I2C_REGEX = re.compile(r"^I2C(?P<idx>\d+)$")
 TIMER_REGEX = re.compile(r"^TIM(?P<idx>\d+)$")
 ADC_REGEX = re.compile(r"^ADC(?P<idx>\d+)$")
 ADC_CHANNEL_REGEX = re.compile(r"^IN(?P<channel>\d+)$")
+DAC_REGEX = re.compile(r"^DAC(?P<idx>\d+)$")
+DAC_CHANNEL_REGEX = re.compile(r"^OUT(?P<channel>\d+)$")
 
 
 def get_enum_name(pin_name: str):
@@ -84,6 +86,12 @@ class Timer:
 class Adc:
     enum: EnumValue
     pins: list[EnumValue]  # value is the ADC input channel.
+
+
+@dataclasses.dataclass
+class Dac:
+    enum: EnumValue
+    pins: list[EnumValue]  # value is the DAC output channel.
 
 
 def _get_af_pin(pin: stm32_data_parser.Stm32Data.PeripheralPin) -> EnumValue:
@@ -189,6 +197,32 @@ def _parse_adcs(data: stm32_data_parser.Stm32Data) -> list[Adc]:
     return adcs
 
 
+def _parse_dacs(data: stm32_data_parser.Stm32Data) -> list[Dac]:
+    """
+    Parses all DACs into their enum equivalents, and the channel of each output pin. Empty
+    for chips without a DAC.
+    """
+    dacs: list[Dac] = []
+    for dac in data.get_peripherals("dac"):
+        match = re.search(DAC_REGEX, dac.name)
+        if not match:
+            raise click.ClickException(f"Got unexpected dac name: '{dac.name}'")
+        idx = int(match.group("idx"))
+        entry = Dac(EnumValue(f"k{dac.name}", idx), [])
+
+        for pin in dac.pins:
+            channel = re.search(DAC_CHANNEL_REGEX, pin.signal)
+            if channel:
+                entry.pins.append(EnumValue(get_enum_name(pin.pin), int(channel.group("channel"))))
+
+        if len(entry.pins) == 0:
+            raise click.ClickException(f"Expected at least 1 output pin for {dac.name}, got 0.")
+
+        dacs.append(entry)
+
+    return dacs
+
+
 def _parse_pins(data: stm32_data_parser.Stm32Data) -> tuple[list[Pin], list[EnumValue]]:
     """Parses the raw data pins into a listt of Pin objects, and a list of Port enums."""
 
@@ -227,6 +261,7 @@ def main(
     i2cs = _parse_i2cs(data)
     timers = _parse_timers(data)
     adcs = _parse_adcs(data)
+    dacs = _parse_dacs(data)
 
     content_h = j2_h_template.render(
         namespace=namespace,
@@ -236,6 +271,7 @@ def main(
         i2cs=i2cs,
         timers=timers,
         adcs=adcs,
+        dacs=dacs,
     )
     output_h.write_text(content_h)
 

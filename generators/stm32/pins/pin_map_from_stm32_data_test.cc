@@ -76,5 +76,16 @@ TEST(PinMapStm32Data, AdcChannel) {
   EXPECT_EQ(GetAdcChannel(Adc::kADC2, Pin::kPC1), std::nullopt);
 }
 
+TEST(PinMapStm32Data, StableDacValue) {
+  EXPECT_EQ(magic_enum::enum_count<Dac>(), 1);
+  EXPECT_EQ(static_cast<size_t>(Dac::kDAC1), 1);
+}
+
+TEST(PinMapStm32Data, DacChannel) {
+  EXPECT_EQ(GetDacChannel(Dac::kDAC1, Pin::kPC0), 1);
+  EXPECT_EQ(GetDacChannel(Dac::kDAC1, Pin::kPC1), 2);
+  EXPECT_EQ(GetDacChannel(Dac::kDAC1, Pin::kPC10), std::nullopt);
+}
+
 }  // namespace
 }  // namespace generators::pins

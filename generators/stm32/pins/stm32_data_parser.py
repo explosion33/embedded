@@ -4,7 +4,7 @@ import pathlib
 from typing import Any
 
 # Peripheral kinds whose pins are routed through the GPIO's analog mode, and so have no AF.
-_ANALOG_KINDS = ("adc",)
+_ANALOG_KINDS = ("adc", "dac")
 
 
 class Stm32Data:
