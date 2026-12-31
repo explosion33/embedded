@@ -185,8 +185,7 @@ lib::Status I2cMaster::ReadData(std::span<uint8_t> data) {
 }
 
 lib::Status I2cMaster::Write(uint8_t address, std::span<const uint8_t> data) {
-  // TODO: Use GenerateBitMask
-  CHECK(address <= 0x7F);
+  CHECK(address <= lib::GenerateBitMask<uint8_t>(7));
   RETURN_IF_ERROR(WaitForIdle());
   RETURN_IF_ERROR(Start());
   RETURN_IF_ERROR(SetAddress(address, /*write=*/true));
@@ -195,8 +194,7 @@ lib::Status I2cMaster::Write(uint8_t address, std::span<const uint8_t> data) {
 }
 
 lib::Status I2cMaster::Read(uint8_t address, std::span<uint8_t> data) {
-  // TODO: Use GenerateBitMask
-  CHECK(address <= 0x7F);
+  CHECK(address <= lib::GenerateBitMask<uint8_t>(7));
   CHECK(data.size() > 0);
   RETURN_IF_ERROR(WaitForIdle());
   RETURN_IF_ERROR(Start());
@@ -208,8 +206,7 @@ lib::Status I2cMaster::Read(uint8_t address, std::span<uint8_t> data) {
 lib::Status I2cMaster::WriteRead(uint8_t address,
                                  std::span<const uint8_t> write_data,
                                  std::span<uint8_t> read_data) {
-  // TODO: Use GenerateBitMask
-  CHECK(address <= 0x7F);
+  CHECK(address <= lib::GenerateBitMask<uint8_t>(7));
   CHECK(read_data.size() > 0);
   RETURN_IF_ERROR(WaitForIdle());
   RETURN_IF_ERROR(Start());

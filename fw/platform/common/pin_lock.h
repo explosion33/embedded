@@ -9,6 +9,7 @@
 #include <vector>
 
 #include "fw/log/check.h"
+#include "lib/bit_utilities.h"
 
 // PinMap currently emits a uint8_t this covers all possible pin amounts.
 // TODO: This is fragile, pin_map should instead emit a
@@ -52,8 +53,7 @@ class PinLock {
   // Adds the pin to the pin lock. Erroring if its in use.
   static void AddPin(PinEnum pin) {
     const auto idx = std::to_underlying(pin);
-    // TODO: Repalce with GenerateBitMask utility.
-    const uint32_t mask = 1u << (idx % kU32Bits);
+    const uint32_t mask = lib::GenerateBit<uint32_t>(idx % kU32Bits);
     const uint32_t prev = GetPinLock().pins_[idx / kU32Bits].fetch_or(mask);
     CHECK(!(prev & mask)) << idx;
   }
@@ -61,8 +61,7 @@ class PinLock {
   // Removes the pin from the pin lock, Erroring if it was not added.
   static void RemovePin(PinEnum pin) {
     const auto idx = std::to_underlying(pin);
-    // TODO: Repalce with GenerateBitMask utility.
-    const uint32_t mask = 1u << (idx % kU32Bits);
+    const uint32_t mask = lib::GenerateBit<uint32_t>(idx % kU32Bits);
     const uint32_t prev = GetPinLock().pins_[idx / kU32Bits].fetch_and(~mask);
     CHECK(prev & mask) << idx;
   }

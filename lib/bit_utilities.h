@@ -23,7 +23,7 @@ constexpr T GenerateBitMask(size_t bit_width) {
     return GenerateBit<T>(bit_width) - 1;
   }
 
-  return static_cast<T>(std::numeric_limits<__uint128_t>::max());
+  return static_cast<T>(std::numeric_limits<T>::max());
 }
 
 }  // namespace lib
