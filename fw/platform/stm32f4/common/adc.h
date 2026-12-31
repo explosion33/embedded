@@ -46,7 +46,7 @@ class Adc : public AdcInterface {
   const pins::Adc adc_;
 
   // The input channel of the ADC this pin is wired to.
-  const uint8_t channel_;
+  uint8_t channel_;
 
   // The pin lock for this ADC pin.
   PinLock<pins::Pin>::Lock lock_;
