@@ -3,6 +3,9 @@ import json
 import pathlib
 from typing import Any
 
+# Peripheral kinds whose pins are routed through the GPIO's analog mode, and so have no AF.
+_ANALOG_KINDS = ("adc",)
+
 
 class Stm32Data:
     """
@@ -18,11 +21,14 @@ class Stm32Data:
 
     @dataclasses.dataclass
     class PeripheralPin:
-        """A pin that can be routed to a peripheral signal through an alternate function."""
+        """
+        A pin that can be routed to a peripheral signal, either through an alternate
+        function, or through analog mode in which case `af` is None.
+        """
 
         pin: str
         signal: str
-        af: int
+        af: int | None
 
     @dataclasses.dataclass
     class Peripheral:
@@ -47,13 +53,15 @@ class Stm32Data:
         return cores[0]
 
     @staticmethod
-    def _parse_peripheral_pin(pin: dict[str, Any], peripheral: str) -> Stm32Data.PeripheralPin:
+    def _parse_peripheral_pin(
+        pin: dict[str, Any], peripheral: str, kind: str
+    ) -> Stm32Data.PeripheralPin:
         name = pin.get("pin")
         signal = pin.get("signal")
         af = pin.get("af")
         if not name or not signal:
             raise ValueError(f"Parsed malformed pin on peripheral '{peripheral}': {pin}")
-        if not isinstance(af, int):
+        if not isinstance(af, int) and not (af is None and kind in _ANALOG_KINDS):
             raise ValueError(f"Parsed pin '{name}' on peripheral '{peripheral}' with no AF")
         return Stm32Data.PeripheralPin(pin=name, signal=signal, af=af)
 
@@ -93,7 +101,7 @@ class Stm32Data:
                     name=name,
                     kind=peripheral_kind,
                     pins=[
-                        Stm32Data._parse_peripheral_pin(pin, name)
+                        Stm32Data._parse_peripheral_pin(pin, name, peripheral_kind)
                         for pin in peripheral.get("pins", [])
                     ],
                 )

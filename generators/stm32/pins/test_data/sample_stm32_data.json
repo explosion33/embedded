@@ -113,6 +113,49 @@
               "af": 2
             }
           ]
+        },
+        {
+          "name": "ADC1",
+          "address": 1073815552,
+          "registers": {
+            "kind": "adc",
+            "version": "v1_f4",
+            "block": "ADC"
+          },
+          "pins": [
+            {
+              "pin": "PC0",
+              "signal": "IN10"
+            },
+            {
+              "pin": "PC1",
+              "signal": "IN11"
+            }
+          ]
+        },
+        {
+          "name": "ADC123_COMMON",
+          "address": 1073816320,
+          "registers": {
+            "kind": "adccommon",
+            "version": "v2",
+            "block": "ADC_COMMON"
+          }
+        },
+        {
+          "name": "ADC2",
+          "address": 1073815552,
+          "registers": {
+            "kind": "adc",
+            "version": "v1_f4",
+            "block": "ADC"
+          },
+          "pins": [
+            {
+              "pin": "PC0",
+              "signal": "IN10"
+            }
+          ]
         }
       ],
       "pins": [
