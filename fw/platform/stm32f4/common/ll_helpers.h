@@ -4,6 +4,7 @@
 
 #include "fw/log/check.h"
 #include "fw/platform/stm32f4/common/pin_map.h"
+#include "lib/bit_utilities.h"
 #include "stm32f4xx_ll_bus.h"
 #include "stm32f4xx_ll_gpio.h"
 #include "stm32f4xx_ll_rcc.h"
@@ -194,38 +195,37 @@ inline uint32_t GetTimerFrequency(pins::Timer timer) {
 
 // Gets the LL mask to enable the clock for the provided timer.
 constexpr uint32_t GetLLTimerClockEnableMask(pins::Timer timer) {
-  // TODO: Use lib GenerateBit.
   switch (std::to_underlying(timer)) {
     // APB1
     case 2:
-      return 1 << 0;
+      return lib::GenerateBit<uint32_t>(0);
     case 3:
-      return 1 << 1;
+      return lib::GenerateBit<uint32_t>(1);
     case 4:
-      return 1 << 2;
+      return lib::GenerateBit<uint32_t>(2);
     case 5:
-      return 1 << 3;
+      return lib::GenerateBit<uint32_t>(3);
     case 6:
-      return 1 << 4;
+      return lib::GenerateBit<uint32_t>(4);
     case 7:
-      return 1 << 5;
+      return lib::GenerateBit<uint32_t>(5);
     case 12:
-      return 1 << 6;
+      return lib::GenerateBit<uint32_t>(6);
     case 13:
-      return 1 << 7;
+      return lib::GenerateBit<uint32_t>(7);
     case 14:
-      return 1 << 8;
+      return lib::GenerateBit<uint32_t>(8);
     // APB2.
     case 1:
-      return 1 << 0;
+      return lib::GenerateBit<uint32_t>(0);
     case 8:
-      return 1 << 1;
+      return lib::GenerateBit<uint32_t>(1);
     case 9:
-      return 1 << 16;
+      return lib::GenerateBit<uint32_t>(16);
     case 10:
-      return 1 << 17;
+      return lib::GenerateBit<uint32_t>(17);
     case 11:
-      return 1 << 18;
+      return lib::GenerateBit<uint32_t>(18);
   }
   __builtin_unreachable();
 }

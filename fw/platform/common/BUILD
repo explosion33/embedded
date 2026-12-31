@@ -65,6 +65,7 @@ cc_library(
     hdrs = ["pin_lock.h"],
     deps = [
         "//fw/log:check",
+        "//lib:bit_utilities",
         "@magic_enum",
     ],
 )

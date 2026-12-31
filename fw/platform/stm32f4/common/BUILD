@@ -163,6 +163,7 @@ cc_library(
     target_compatible_with = TARGET_COMPATIBLE_WITH,
     deps = [
         "//fw/log:check",
+        "//lib:bit_utilities",
     ],
 )
 
@@ -222,6 +223,7 @@ cc_library(
         ":ll",
         ":ll_helpers",
         "//fw/log:check",
+        "//lib:bit_utilities",
     ],
     target_compatible_with = TARGET_COMPATIBLE_WITH,
     visibility = ["//visibility:public"],

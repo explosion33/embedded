@@ -51,8 +51,7 @@ lib::Status CheckTimeout(size_t start_millis, size_t timeout_millis) {
 
 I2cSlave::I2cSlave(const Config& config)
     : config_(config), pin_lock_({config.scl, config.sda}) {
-  // TODO: Use GenerateBitMask
-  CHECK(config.address <= 0x7F);
+  CHECK(config.address <= lib::GenerateBitMask<uint8_t>(7));
 
   LL_APB1_GRP1_EnableClock(internal::GetLLI2cClock(config.i2c));
   internal::ConfigurePinForI2c(

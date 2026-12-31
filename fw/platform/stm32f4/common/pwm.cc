@@ -3,6 +3,7 @@
 #include <optional>
 
 #include "fw/platform/stm32f4/common/ll_helpers.h"
+#include "lib/bit_utilities.h"
 #include "stm32f4xx_ll_tim.h"
 
 namespace fw::platform {
@@ -70,9 +71,8 @@ void Pwm::SetFrequency(uint32_t hz) {
   // total_ticks = f_tim / f_pwm = (prescale + 1)(reload + 1);
 
   const uint64_t total_ticks = tim_freq / hz;
-  // TODO: Replace with lib GenerateBitMask
   const uint64_t max_reload_count =
-      (uint64_t{1} << internal::GetTimerResolution(timer_)) - 1;
+      lib::GenerateBitMask<uint64_t>(internal::GetTimerResolution(timer_));
   const uint32_t prescale = total_ticks / (max_reload_count + 1);
 
   // The reload value becomes the closest tick based on the frequency set by the
