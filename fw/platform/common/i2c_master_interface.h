@@ -10,7 +10,6 @@ namespace fw::platform {
 // Interface for I2C Master functionality.
 class I2cMasterInterface {
  public:
-  // TODO: Replace error format with a common firmwrae error / status class.
   enum class Error {
     kTimeout,
     kNack,

@@ -1,4 +1,48 @@
-Start of the embedded development monorepo.
+A monorepo for embedded development. This project is designed to be the end-all-be-all for embedded device development. Similar to a project like ZephyrOS or MbedOS, this repo defines
+a way to setup common embedded enviroments and peripherals.
+
+## How this project differs
+**Common code interfacing and abstractions:**
+
+Common code is shared, and abstracted for reuse across all levels of the embedded stack. Apps and external device drivers use interfaced peripherals so each app can be shared across boards (e.g. an I2C driver for a sensor can be shared for any board that implements I2cInterface). Target families share code with generator support for differing configurations (e.g. STM32F4 has one GPIO driver, with a pins generator and a runtime check such that only target available pins are supported)
+
+**Test First Development Practices:**
+
+All code is designed with testing in mind. Similar to the above, interfaced peripherals and a host version of the os allows for drivers to be tested on the host.
+
+This repo also includes a GTEST style testing harness that runs natively on a board, meant to be used in CI.
+
+**Moden Code Style:**
+
+This repo follows the Google Style Guidelines to produce modern C++ APIs. Traditionally embedded development can lean more toward C style programming which can become verbose and cumbersome.
+
+**Monorepo Design:**
+
+The monorepo design makes every driver, utility, and tool publically available and easy to access. Unlike other projects, this makes it easier to modify, fork, or add any needed feature.
+
+**Hermetic Builds:**
+The use of bazel and a push to fully hermetic tooling allows this repo to be easily portable to any linux enabled device. Allowing everything from use on a dedicated development server to WSL.
+
+# Repo Structure
+```
+embedded/
+├── fw/
+│   ├── app/         # Final board applications, and tests.
+│   ├── base/        # Base stubs. 
+│   ├── boards/      # Board definitions and constants.
+│   ├── log/         # Log / Check implementation.
+│   ├── os/          # FreeRTOS wrappers
+│   ├── platform/    # CPU specific code (peripheral drivers, setup)
+│   │   ├── common/  # target agnostic peripheral interfaces.
+│   │   └── # target specific common interface implementations.
+│   ├── testing/     # GTEST style test harness.
+│   └── tools/       # Firmware related tools (terminals and flashing).
+├── generators/     # Code Generators.
+├── lib/            # Shared code that is not firmware dependant.
+├── tools/          # Repo Tools (lint).
+└── # TLD repo files (bazel, git, clang, locks)
+
+```
 
 # Development
 ## C++ Linting
