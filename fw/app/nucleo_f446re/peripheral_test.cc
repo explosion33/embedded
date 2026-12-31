@@ -2,6 +2,7 @@
 
 namespace {
 using fw::app::stm32f4::PeripheralTest;
+using fw::platform::pins::Adc;
 using fw::platform::pins::I2c;
 using fw::platform::pins::Pin;
 using fw::platform::pins::Timer;
@@ -40,6 +41,11 @@ constexpr PeripheralTest::Config kTestConfig{
         PeripheralTest::Config::Pwm{
             .pin = Pin::kPA0,
             .tim = Timer::kTIM2,
+        },
+    .adc =
+        PeripheralTest::Config::Adc{
+            .pin = Pin::kPA1,
+            .adc = Adc::kADC1,
         },
 };
 

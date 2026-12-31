@@ -35,8 +35,8 @@ bool Mutex::TryLockFor(size_t millis) {
 void Mutex::Unlock() {
   CHECK(locked_);
   SemaphoreHandle_t handle = static_cast<SemaphoreHandle_t>(handle_);
-  CHECK(xSemaphoreGive(handle) == pdTRUE);
   locked_ = false;
+  CHECK(xSemaphoreGive(handle) == pdTRUE);
 }
 
 }  // namespace fw::os

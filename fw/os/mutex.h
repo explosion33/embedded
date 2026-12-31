@@ -19,6 +19,11 @@ class Mutex {
   // Unlocks the mutex.
   void Unlock();
 
+  // Lowercase aliases which allow use with standard guards, like
+  // `std::lock_guard`.
+  void lock() { Lock(); }
+  void unlock() { Unlock(); }
+
  private:
   // Type erased mutex handle.
   void* handle_;
